@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stratum Reader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232c6a5c'/%3E%3Cpath d='M6 13c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' opacity='.5'/%3E%3Cpath d='M6 18.5c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' opacity='.75'/%3E%3Cpath d='M6 24c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='7.6' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2c6a5c">
+<meta name="apple-mobile-web-app-title" content="Stratum">
+<meta name="description" content="New papers from the journals you choose, in one place. Free, with no account.">
+<meta property="og:title" content="Stratum Reader">
+<meta property="og:description" content="New papers from the journals you choose, in one place. Free, with no account.">
+<link rel="preload" href="fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/literata-500-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-row">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="bg" width="32" height="32" rx="9"/>
+          <path class="ln" d="M6 13c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0" opacity=".5"/>
+          <path class="ln" d="M6 18.5c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0" opacity=".75"/>
+          <path class="ln" d="M6 24c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0"/>
+          <circle class="dt" cx="22" cy="7.6" r="1.9"/>
+        </svg>
+        <h1>Stratum</h1>
+      </div>
+      <p class="status" id="status">Loading…</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="refreshBtn" type="button" title="Check for new articles"><span class="spin" aria-hidden="true">↻</span> Refresh</button>
+      <button class="btn" id="focusBtn" type="button" title="Read one paper at a time (F)">◎ Focus</button>
+      <button class="btn" id="journalsBtn" type="button">Journals &amp; settings</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="bar-row">
+      <div class="views" role="tablist" aria-label="Which articles to show">
+        <button role="tab" id="tab-unread" data-view="unread" aria-selected="true">Unread</button>
+        <button role="tab" id="tab-all" data-view="all" aria-selected="false">All</button>
+        <button role="tab" id="tab-saved" data-view="saved" aria-selected="false">Saved</button>
+      </div>
+      <div class="bar-right">
+      <div class="layout" role="group" aria-label="Layout">
+        <button type="button" id="layoutGrid" data-layout="grid" aria-pressed="false" title="Grid view">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></svg>Grid
+        </button>
+        <button type="button" id="layoutList" data-layout="list" aria-pressed="true" title="List view">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="4" rx="1"/><rect x="1.5" y="10" width="4" height="4" rx="1"/><path d="M8 3.5h6.5M8 5.5h4M8 11.5h6.5M8 13.5h4"/></svg>List
+        </button>
+        <button type="button" id="layoutNet" data-layout="network" aria-pressed="false" title="Network view">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="4" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="8" cy="12.5" r="2"/><path d="M5.4 4.2l5.2-.5M4.6 5.8l2.4 4.9M11.6 5.3l-2.6 5.4"/></svg>Network
+        </button>
+      </div>
+      <label class="window">Sort
+        <select id="sortSel" aria-label="Sort order">
+          <option value="new">Newest first</option>
+          <option value="best">Best match</option>
+        </select>
+      </label>
+      <label class="window">Published in the last
+        <select id="windowSel" aria-label="Time window">
+          <option value="7">7 days</option>
+          <option value="14">14 days</option>
+          <option value="30">30 days</option>
+          <option value="90">90 days</option>
+          <option value="180">6 months</option>
+          <option value="365">12 months</option>
+        </select>
+      </label>
+      </div>
+    </div>
+    <div class="search-row">
+      <label class="searchbox" for="q">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search titles, abstracts and authors" autocomplete="off" aria-label="Search papers">
+        <kbd id="qHint" title="Press / to search">/</kbd>
+        <button class="clear-q" id="clearQ" type="button" aria-label="Clear search" hidden>×</button>
+      </label>
+      <select class="journal-sel" id="journalSel" aria-label="Show one journal"></select>
+    </div>
+    <div class="chips-wrap">
+      <button class="scroll-btn left" id="chipsLeft" type="button" aria-label="Scroll topics left" hidden><span aria-hidden="true">‹</span></button>
+      <div class="chips" id="chips" aria-label="Filter by topic"></div>
+      <button class="scroll-btn right" id="chipsRight" type="button" aria-label="Scroll topics right" hidden><span aria-hidden="true">›</span></button>
+    </div>
+  </div>
+
+  <div id="notices"></div>
+  <main id="feed" aria-live="polite"></main>
+  <div class="foot">
+    <button class="btn quiet" id="markAllBtn" type="button" hidden>Mark everything shown as read</button>
+    <button class="btn quiet" id="keysBtn" type="button">Keyboard shortcuts <kbd>?</kbd></button>
+    <a href="privacy.html">Privacy</a>
+  </div>
+</div>
+
+<button class="fab top-btn" id="toTop" type="button" hidden>↑ Back to top</button>
+<div class="sound-panel" id="soundPanel" role="dialog" aria-label="Background sound" hidden>
+  <h3>Background sound</h3>
+  <div class="modes" id="modes">
+    <button type="button" data-mode="pads" aria-pressed="false">Calm pads<small>Slow, warm chords with soft chimes</small></button>
+    <button type="button" data-mode="rain" aria-pressed="false">Soft rain<small>Steady rainfall on a quiet afternoon</small></button>
+    <button type="button" data-mode="brown" aria-pressed="false">Brown noise<small>Deep, even hum that helps many people focus</small></button>
+  </div>
+  <label class="vol" for="volume">Volume <input id="volume" type="range" min="0" max="100" value="45"></label>
+  <p class="hint">Made live in your browser, so it never repeats and nothing is downloaded. Tap a sound again to stop it.</p>
+</div>
+<button class="fab sound-btn" id="soundBtn" type="button" aria-expanded="false" aria-controls="soundPanel"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="soundLabel">Sounds</span></button>
+
+<div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Focus mode" hidden>
+  <div class="focus-top">
+    <span class="focus-count" id="focusCount"></span>
+    <div class="focus-progress" aria-hidden="true"><i id="focusBar"></i></div>
+    <button class="btn quiet" id="focusExit" type="button">Exit <kbd>Esc</kbd></button>
+  </div>
+  <div class="focus-body"><div class="focus-card" id="focusCard"></div></div>
+  <div class="focus-bar" id="focusBarBtns">
+    <button class="btn" id="fPrev" type="button">← Back <kbd>K</kbd></button>
+    <button class="btn" id="fSave" type="button">Save <kbd>S</kbd></button>
+    <button class="btn" id="fOpen" type="button">Open ↗ <kbd>O</kbd></button>
+    <button class="btn primary" id="fNext" type="button">Next → <kbd>J</kbd></button>
+  </div>
+</div>
+<dialog id="keysDlg" aria-labelledby="keysTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="keysTitle">Keyboard shortcuts</h2><button class="btn quiet" id="keysClose" type="button">Done</button></div>
+    <table class="keys">
+      <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Next / previous paper</td></tr>
+      <tr><td><kbd>O</kbd> or <kbd>Enter</kbd></td><td>Open the selected paper</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Save or unsave</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Mark read or unread</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Focus mode: one paper at a time</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Search</td></tr>
+      <tr><td><kbd>?</kbd></td><td>This list</td></tr>
+    </table>
+    <p class="hint">In focus mode, Next marks the paper as read so your pile shrinks as you go. The arrow keys work too.</p>
+  </div>
+</dialog>
+<dialog id="lightbox" aria-label="Figure"><img alt="Figure from the paper"><p id="figNote"></p></dialog>
+<dialog id="journalsDlg" aria-labelledby="dlgTitle">
+  <div class="set">
+    <div class="set-head">
+      <div>
+        <h2 id="dlgTitle">Settings</h2>
+        <p class="hint">Changes are saved as you make them.</p>
+      </div>
+      <button class="btn primary" id="closeDlg" type="button">Done</button>
+    </div>
+    <div class="set-nav" id="setNav" role="tablist" aria-label="Settings sections">
+      <button type="button" role="tab" id="settab-journals" data-tab="journals" aria-controls="panel-journals">Journals <span class="n" id="navJournals"></span></button>
+      <button type="button" role="tab" id="settab-interests" data-tab="interests" aria-controls="panel-interests">Interests <span class="n" id="navInterests"></span></button>
+      <button type="button" role="tab" id="settab-reading" data-tab="reading" aria-controls="panel-reading">Reading</button>
+      <button type="button" role="tab" id="settab-backup" data-tab="backup" aria-controls="panel-backup">Backup</button>
+    </div>
+
+    <div class="set-panel picker" id="panel-journals" role="tabpanel" aria-labelledby="settab-journals">
+      <form class="pick-tools" id="pickForm">
+        <p class="hint">Tick a journal to follow it. Its new papers appear in your feed.</p>
+        <label class="searchbox" for="pickQ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="pickQ" type="search" placeholder="Find any journal by name or ISSN" autocomplete="off" aria-label="Find a journal by name or ISSN">
+          <button class="clear-q" id="pickClear" type="button" aria-label="Clear search" hidden>×</button>
+        </label>
+        <div class="pick-row">
+          <div class="seg" id="pickShow" role="group" aria-label="Which journals to list">
+            <button type="button" data-show="all" aria-pressed="true">All journals</button>
+            <button type="button" data-show="mine" aria-pressed="false">Following</button>
+          </div>
+          <label class="window"><span>Topic</span> <select id="pickTopic" aria-label="Topic"></select></label>
+        </div>
+      </form>
+      <div class="pick-list" id="pickList">
+        <div id="pickGroups"></div>
+        <div id="pickMore" aria-live="polite"></div>
+        <details class="bulk-box" id="bulkBox">
+          <summary>Add many journals from a list of ISSNs</summary>
+          <label class="hint" for="bulkInput">Paste any text that contains ISSNs. Names and other words around the numbers are ignored.</label>
+          <textarea class="bulk" id="bulkInput" placeholder="2514-8362&#10;1075-2196, 0305-4403&#10;Journal of Arid Environments 0140-1963"></textarea>
+          <div class="row"><button class="btn primary" id="bulkBtn" type="button">Follow all of these</button></div>
+          <p class="hint" id="bulkResult" role="status" style="margin-top:8px"></p>
+        </details>
+      </div>
+    </div>
+
+    <div class="set-panel" id="panel-interests" role="tabpanel" aria-labelledby="settab-interests" hidden>
+      <section class="opt">
+        <h3>Words you care about</h3>
+        <p class="hint">Papers that mention one of these get a ★, and Sort → Best match puts them first. Different endings count too: herd also finds herding and herders.</p>
+        <form class="add-row" id="interestForm">
+          <input id="interestInput" type="text" placeholder="Add a word or phrase, such as Sentinel-2" autocomplete="off" aria-label="Add a word or phrase">
+          <button class="btn primary" type="submit">Add</button>
+        </form>
+        <div class="tags" id="interestTags"></div>
+        <p class="feedback" id="interestInfo" role="status"></p>
+      </section>
+    </div>
+
+    <div class="set-panel" id="panel-reading" role="tabpanel" aria-labelledby="settab-reading" hidden>
+      <section class="opt">
+        <h3>Pictures</h3>
+        <label class="check"><input id="imgToggle" type="checkbox"> <span>Show figures from PLOS ONE papers<br><span class="hint">PLOS ONE is open access, so its figures are free to show.</span></span></label>
+        <label class="check"><input id="elsToggle" type="checkbox"> <span>Also load figures from Elsevier's website<br><span class="hint">Off unless you turn it on. These pictures belong to the publisher and come straight from its servers, which can then see your IP address.</span></span></label>
+        <p class="hint">Papers without a figure get a drawn pattern.</p>
+      </section>
+      <section class="opt">
+        <h3><label for="proxyInput">Open papers through your library</label></h3>
+        <p class="hint">Optional. If your university gives you a proxy link (often called EZproxy), paste it here so paywalled papers open with your access. You don't need it on campus or on VPN.</p>
+        <input id="proxyInput" type="url" placeholder="https://proxy.youruni.edu/login?url=" autocomplete="off">
+        <p class="feedback" id="proxyInfo" role="status"></p>
+      </section>
+      <section class="opt">
+        <h3><label for="emailInput">Load papers faster</label></h3>
+        <p class="hint">Optional. Crossref, the service that lists new papers, loads three journals at a time instead of one for people who give an email. It is sent only to Crossref, so they can contact you if something goes wrong.</p>
+        <input id="emailInput" type="email" placeholder="you@university.edu" autocomplete="email">
+        <p class="feedback" id="emailInfo" role="status"></p>
+      </section>
+    </div>
+
+    <div class="set-panel" id="panel-backup" role="tabpanel" aria-labelledby="settab-backup" hidden>
+      <section class="opt">
+        <h3>Save a backup</h3>
+        <p class="hint">Your journals, saved papers, notes and read marks are stored only in this browser. Clearing your browser data erases them, so save a backup now and then.</p>
+        <div class="row"><button class="btn primary" id="backupBtn" type="button">Download backup</button><span class="hint" id="backupInfo"></span></div>
+      </section>
+      <section class="opt">
+        <h3>Restore a backup</h3>
+        <p class="hint">Use this to move Stratum to another computer or browser. You'll see what's in the file before anything is replaced.</p>
+        <div class="row">
+          <button class="btn" id="restoreBtn" type="button">Choose backup file…</button>
+          <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="restoreConfirm"></div>
+      </section>
+    </div>
+
+    <div class="set-foot"><span id="footFollow"></span><span id="footLoad" role="status"></span></div>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
