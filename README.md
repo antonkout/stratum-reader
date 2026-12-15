@@ -9,14 +9,15 @@ New papers from the journals you choose, in one place. A static site with no ser
 | `site/index.html` | Page structure, including Settings |
 | `site/styles.css` | Styles, light and dark |
 | `site/app.js` | Everything the app does |
+| `site/journals.js` | The subjects and journals on offer |
 | `site/privacy.html` | Privacy page. Update it when the app contacts a new service |
 | `site/_headers` | Security headers Netlify sends. New services must be allowed here |
 | `site/fonts/` | Fonts and their licences |
 
 ## Common changes
 
-- **Offer another journal in Settings:** add a line to `CATALOG` in `app.js`.
-- **Change what the welcome screen suggests:** edit `STARTERS` in `app.js`.
+- **Offer another journal or subject:** edit `site/journals.js`. The top of the file explains the format.
+- **Change what a new reader starts with:** edit the `start` list of a subject in the same file.
 
 ## Preview on your computer
 

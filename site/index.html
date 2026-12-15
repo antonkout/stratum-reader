@@ -85,9 +85,9 @@
       <select class="journal-sel" id="journalSel" aria-label="Show one journal"></select>
     </div>
     <div class="chips-wrap">
-      <button class="scroll-btn left" id="chipsLeft" type="button" aria-label="Scroll topics left" hidden><span aria-hidden="true">‹</span></button>
-      <div class="chips" id="chips" aria-label="Filter by topic"></div>
-      <button class="scroll-btn right" id="chipsRight" type="button" aria-label="Scroll topics right" hidden><span aria-hidden="true">›</span></button>
+      <button class="scroll-btn left" id="chipsLeft" type="button" aria-label="Scroll subjects left" hidden><span aria-hidden="true">‹</span></button>
+      <div class="chips" id="chips" aria-label="Filter by subject"></div>
+      <button class="scroll-btn right" id="chipsRight" type="button" aria-label="Scroll subjects right" hidden><span aria-hidden="true">›</span></button>
     </div>
   </div>
 
@@ -172,7 +172,7 @@
             <button type="button" data-show="all" aria-pressed="true">All journals</button>
             <button type="button" data-show="mine" aria-pressed="false">Following</button>
           </div>
-          <label class="window"><span>Topic</span> <select id="pickTopic" aria-label="Topic"></select></label>
+          <label class="window"><span>Subject</span> <select id="pickTopic" aria-label="Subject"></select></label>
         </div>
       </form>
       <div class="pick-list" id="pickList">
@@ -181,7 +181,7 @@
         <details class="bulk-box" id="bulkBox">
           <summary>Add many journals from a list of ISSNs</summary>
           <label class="hint" for="bulkInput">Paste any text that contains ISSNs. Names and other words around the numbers are ignored.</label>
-          <textarea class="bulk" id="bulkInput" placeholder="2514-8362&#10;1075-2196, 0305-4403&#10;Journal of Arid Environments 0140-1963"></textarea>
+          <textarea class="bulk" id="bulkInput" placeholder="0028-0836&#10;0036-8075, 0140-6736&#10;Journal of Climate 0894-8755"></textarea>
           <div class="row"><button class="btn primary" id="bulkBtn" type="button">Follow all of these</button></div>
           <p class="hint" id="bulkResult" role="status" style="margin-top:8px"></p>
         </details>
@@ -191,9 +191,9 @@
     <div class="set-panel" id="panel-interests" role="tabpanel" aria-labelledby="settab-interests" hidden>
       <section class="opt">
         <h3>Words you care about</h3>
-        <p class="hint">Papers that mention one of these get a ★, and Sort → Best match puts them first. Different endings count too: herd also finds herding and herders.</p>
+        <p class="hint">Papers that mention one of these get a ★, and Sort → Best match puts them first. Different endings count too: teach also finds teacher and teaching.</p>
         <form class="add-row" id="interestForm">
-          <input id="interestInput" type="text" placeholder="Add a word or phrase, such as Sentinel-2" autocomplete="off" aria-label="Add a word or phrase">
+          <input id="interestInput" type="text" placeholder="Add a word or phrase, such as sleep or machine learning" autocomplete="off" aria-label="Add a word or phrase">
           <button class="btn primary" type="submit">Add</button>
         </form>
         <div class="tags" id="interestTags"></div>
@@ -243,6 +243,7 @@
   </div>
 </dialog>
 
+<script src="journals.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

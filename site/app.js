@@ -4,164 +4,33 @@
   const VERSION = 3;
   const FRONT_MATTER = /^(editorial board|issue information|cover( image)?|front matter|back matter|table of contents|masthead|contents|ifc|ibc)\b/i;
 
-  const TOPICS = [
-    { id: "digarch", label: "Digital & remote-sensing archaeology", short: "Digital archaeology", c: 1 },
-    { id: "arch",    label: "Archaeology", short: "Archaeology", c: 2 },
-    { id: "rs",      label: "Remote sensing", short: "Remote sensing", c: 3 },
-    { id: "geo",     label: "Geospatial analysis", short: "Geospatial", c: 4 },
-    { id: "past",    label: "Pastoralism & drylands", short: "Pastoralism & drylands", c: 5 },
-    { id: "ml",      label: "Machine learning & computer vision", short: "ML & vision", c: 6 },
-    { id: "coda",    label: "Compositional data & statistics", short: "Compositional data", c: 7 },
-    { id: "broad",   label: "Multidisciplinary", short: "Multidisciplinary", c: 8 },
-    { id: "other",   label: "Other", short: "Other", c: 0 }
-  ];
+  // Subjects and journals live in journals.js
+  const AREAS = window.STRATUM.areas;
+  const TOPICS = AREAS.flatMap(a => a.topics).map(t => ({ id: t.id, label: t.label, short: t.short, c: t.color, start: t.start }))
+    .concat({ id: "other", label: "Other", short: "Other", c: 0, start: [] });
   const topicById = Object.fromEntries(TOPICS.map(t => [t.id, t]));
-
-  // Big general journals publish on every subject, so only papers matching these topics are kept.
-  const BROAD_ABOUT = "archaeology, pastoralism, drylands and remote sensing";
-  const BROAD_MATCH = /\b(archaeolog\w*|pastoral(?! care)\w*|herders?\b|herding|nomad\w*|rangelands?|drylands?|arid lands?|remote(ly)?[- ]sens\w*|satellites?(?! (cells?|dna|rna|repeats?|glia\w*|sequences?|clinics?))\b|lidar|landsat|sentinel-?[12]|geospatial|gis\b|spatial analysis|compositional data|log-?ratio)/i;
-  const PLOS_ISSN = "1932-6203";
-  const PLOS_WORDS = ["archaeolog*", "pastoral*", "herder", "herders", "herding", "nomad*", "rangeland", "rangelands", "dryland", "drylands", '"arid land"', '"arid lands"', '"remote sensing"', '"remotely sensed"', "satellite", "lidar", "landsat", '"sentinel-1"', '"sentinel-2"', "geospatial", "gis", '"spatial analysis"', '"compositional data"', '"log-ratio"', "logratio"];
-
-  // The journals offered in Settings: topic, ISSN, title, short name, papers a month (rough average), other ISSNs.
-  // Every ISSN was checked against Crossref in December 2026. To offer another journal, add a line here.
-  const CATALOG = [
-    ["digarch", "2514-8362", "Journal of Computer Applications in Archaeology", "JCAA", 3],
-    ["digarch", "1075-2196", "Archaeological Prospection", "Arch. Prospection", 4, "1099-0763"],
-    ["digarch", "2212-0548", "Digital Applications in Archaeology and Cultural Heritage", "DAACH", 11],
-    ["digarch", "1556-4673", "ACM Journal on Computing and Cultural Heritage", "JOCCH", 9, "1556-4711"],
-    ["digarch", "1989-9947", "Virtual Archaeology Review", "Virtual Arch. Review", 2],
-    ["digarch", "1363-5387", "Internet Archaeology", "Internet Archaeology", 5],
-    ["digarch", "1296-2074", "Journal of Cultural Heritage", "J. Cultural Heritage", 20],
-    ["digarch", "3059-3220", "npj Heritage Science", "npj Heritage Sci.", 80],
-    ["digarch", "2571-9408", "Heritage", "Heritage", 47],
-    ["digarch", "2300-6560", "Open Archaeology", "Open Archaeology", 4],
-    ["digarch", "2055-7671", "Digital Scholarship in the Humanities", "DSH", 14, "2055-768X"],
-    ["digarch", "2326-3768", "Advances in Archaeological Practice", "Adv. Arch. Practice", 6],
-    ["arch", "0305-4403", "Journal of Archaeological Science", "JAS", 18, "1095-9238"],
-    ["arch", "2352-409X", "Journal of Archaeological Science: Reports", "JAS Reports", 51],
-    ["arch", "1072-5369", "Journal of Archaeological Method and Theory", "JAMT", 7, "1573-7764"],
-    ["arch", "0003-813X", "Archaeometry", "Archaeometry", 16, "1475-4754"],
-    ["arch", "0003-598X", "Antiquity", "Antiquity", 20, "1745-1744 1745-1469 1745-1477 1745-1485 1745-1493 1745-1523 1745-1531"],
-    ["arch", "0002-7316", "American Antiquity", "American Antiquity", 10, "2325-5064"],
-    ["arch", "0278-4165", "Journal of Anthropological Archaeology", "J. Anthr. Archaeology", 4, "1090-2686"],
-    ["arch", "0093-4690", "Journal of Field Archaeology", "J. Field Archaeology", 3, "2042-4582"],
-    ["arch", "1866-9557", "Archaeological and Anthropological Sciences", "AAS", 21, "1866-9565"],
-    ["arch", "0883-6353", "Geoarchaeology", "Geoarchaeology", 4, "1520-6548"],
-    ["arch", "0959-7743", "Cambridge Archaeological Journal", "CAJ", 5, "1474-0540"],
-    ["arch", "0043-8243", "World Archaeology", "World Archaeology", 6, "1470-1375"],
-    ["arch", "1461-9571", "European Journal of Archaeology", "EJA", 2, "1741-2722"],
-    ["arch", "1059-0161", "Journal of Archaeological Research", "J. Arch. Research", 1, "1573-7756"],
-    ["arch", "0892-7537", "Journal of World Prehistory", "J. World Prehistory", 1, "1573-7802"],
-    ["arch", "0075-8914", "Levant", "Levant", 3, "1756-3801"],
-    ["arch", "0262-5253", "Oxford Journal of Archaeology", "Oxford J. Archaeology", 2, "1468-0092"],
-    ["arch", "0047-2484", "Journal of Human Evolution", "J. Human Evolution", 5, "1095-8606"],
-    ["arch", "0277-3791", "Quaternary Science Reviews", "QSR", 42],
-    ["arch", "1040-6182", "Quaternary International", "Quaternary Int.", 24],
-    ["arch", "0067-270X", "Azania: Archaeological Research in Africa", "Azania", 3, "1945-5534"],
-    ["arch", "0263-0338", "African Archaeological Review", "African Arch. Review", 2, "1572-9842"],
-    ["arch", "2352-2267", "Archaeological Research in Asia", "Arch. Research in Asia", 6],
-    ["arch", "1461-4103", "Environmental Archaeology", "Environmental Arch.", 5, "1749-6314"],
-    ["arch", "1047-482X", "International Journal of Osteoarchaeology", "Int. J. Osteoarch.", 12, "1099-1212"],
-    ["arch", "0939-6314", "Vegetation History and Archaeobotany", "Veg. Hist. Archaeobot.", 6, "1617-6278"],
-    ["arch", "0952-7648", "Journal of Mediterranean Archaeology", "J. Medit. Archaeology", 2, "1743-1700"],
-    ["arch", "0959-6836", "The Holocene", "The Holocene", 10, "1477-0911"],
-    ["arch", "0033-8222", "Radiocarbon", "Radiocarbon", 11, "1945-5755"],
-    ["rs", "0034-4257", "Remote Sensing of Environment", "RSE", 43, "1879-0704"],
-    ["rs", "0924-2716", "ISPRS Journal of Photogrammetry and Remote Sensing", "ISPRS J.", 47],
-    ["rs", "1569-8432", "International Journal of Applied Earth Observation and Geoinformation", "JAG", 58, "1872-826X"],
-    ["rs", "2072-4292", "Remote Sensing", "Remote Sensing", 362],
-    ["rs", "0196-2892", "IEEE Transactions on Geoscience and Remote Sensing", "IEEE TGRS", 240, "1558-0644"],
-    ["rs", "1939-1404", "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing", "IEEE JSTARS", 210, "2151-1535"],
-    ["rs", "1545-598X", "IEEE Geoscience and Remote Sensing Letters", "IEEE GRSL", 89, "1558-0571"],
-    ["rs", "0143-1161", "International Journal of Remote Sensing", "IJRS", 42, "1366-5901"],
-    ["rs", "2150-704X", "Remote Sensing Letters", "Remote Sensing Letters", 15, "2150-7058"],
-    ["rs", "1548-1603", "GIScience & Remote Sensing", "GIScience & RS", 23, "1943-7226"],
-    ["rs", "2352-9385", "Remote Sensing Applications: Society and Environment", "RSASE", 46],
-    ["rs", "2056-3485", "Remote Sensing in Ecology and Conservation", "RS Ecol. Conserv.", 6],
-    ["rs", "2666-0172", "Science of Remote Sensing", "Science of RS", 17],
-    ["rs", "2504-446X", "Drones", "Drones", 79],
-    ["rs", "2279-7254", "European Journal of Remote Sensing", "Eur. J. Remote Sensing", 9],
-    ["rs", "1753-8947", "International Journal of Digital Earth", "Int. J. Digital Earth", 26, "1753-8955"],
-    ["rs", "0031-868X", "The Photogrammetric Record", "Photogramm. Record", 4, "1477-9730"],
-    ["geo", "1365-8816", "International Journal of Geographical Information Science", "IJGIS", 10, "1362-3087"],
-    ["geo", "1361-1682", "Transactions in GIS", "Trans. GIS", 26, "1467-9671"],
-    ["geo", "0198-9715", "Computers, Environment and Urban Systems", "CEUS", 11],
-    ["geo", "2220-9964", "ISPRS International Journal of Geo-Information", "IJGI", 47],
-    ["geo", "1384-6175", "GeoInformatica", "GeoInformatica", 3, "1573-7624"],
-    ["geo", "0016-7363", "Geographical Analysis", "Geogr. Analysis", 4, "1538-4632"],
-    ["geo", "1435-5930", "Journal of Geographical Systems", "J. Geogr. Systems", 4, "1435-5949"],
-    ["geo", "1523-0406", "Cartography and Geographic Information Science", "CaGIS", 4, "1545-0465"],
-    ["geo", "2211-6753", "Spatial Statistics", "Spatial Statistics", 10],
-    ["geo", "0143-6228", "Applied Geography", "Applied Geography", 28],
-    ["geo", "1364-8152", "Environmental Modelling & Software", "Env. Model. Software", 31],
-    ["geo", "1009-5020", "Geo-spatial Information Science", "Geo-spatial Info. Sci.", 18, "1993-5153"],
-    ["geo", "2469-4452", "Annals of the American Association of Geographers", "Annals AAG", 13, "2469-4460"],
-    ["geo", "1744-5647", "Journal of Maps", "Journal of Maps", 8],
-    ["past", "2041-7136", "Pastoralism: Research, Policy and Practice", "Pastoralism", 6, "2041-7128"],
-    ["past", "0822-7942", "Nomadic Peoples", "Nomadic Peoples", 2, "1752-2366"],
-    ["past", "0140-1963", "Journal of Arid Environments", "J. Arid Env.", 18, "1095-922X"],
-    ["past", "1085-3278", "Land Degradation & Development", "LDD", 50, "1099-145X"],
-    ["past", "1550-7424", "Rangeland Ecology & Management", "Rangeland Ecol. Mgmt", 10, "1551-5028"],
-    ["past", "1036-9872", "The Rangeland Journal", "The Rangeland Journal", 2, "1834-7541"],
-    ["past", "0190-0528", "Rangelands", "Rangelands", 3, "1551-501X"],
-    ["past", "1674-6767", "Journal of Arid Land", "J. Arid Land", 9, "2194-7783"],
-    ["past", "1022-0119", "African Journal of Range & Forage Science", "Afr. J. Range Forage", 4, "1727-9380"],
-    ["past", "1532-4982", "Arid Land Research and Management", "Arid Land Res. Mgmt", 2, "1532-4990"],
-    ["past", "0300-7839", "Human Ecology", "Human Ecology", 14, "1572-9915"],
-    ["past", "1708-3087", "Ecology and Society", "Ecology and Society", 13],
-    ["past", "0264-8377", "Land Use Policy", "Land Use Policy", 40],
-    ["past", "0305-750X", "World Development", "World Development", 23],
-    ["past", "0308-521X", "Agricultural Systems", "Agricultural Systems", 35],
-    ["past", "0921-4488", "Small Ruminant Research", "Small Ruminant Res.", 17],
-    ["past", "0341-8162", "Catena", "Catena", 88],
-    ["past", "2073-445X", "Land", "Land", 207],
-    ["ml", "0162-8828", "IEEE Transactions on Pattern Analysis and Machine Intelligence", "TPAMI", 89, "2160-9292 1939-3539"],
-    ["ml", "0920-5691", "International Journal of Computer Vision", "IJCV", 46, "1573-1405"],
-    ["ml", "0031-3203", "Pattern Recognition", "Pattern Recognition", 202],
-    ["ml", "0885-6125", "Machine Learning", "Machine Learning", 22, "1573-0565"],
-    ["ml", "0167-8655", "Pattern Recognition Letters", "Pattern Recogn. Letters", 34],
-    ["ml", "1077-3142", "Computer Vision and Image Understanding", "CVIU", 30, "1090-235X"],
-    ["ml", "1057-7149", "IEEE Transactions on Image Processing", "IEEE TIP", 74, "1941-0042"],
-    ["ml", "2162-237X", "IEEE Transactions on Neural Networks and Learning Systems", "IEEE TNNLS", 49, "2162-2388"],
-    ["ml", "0893-6080", "Neural Networks", "Neural Networks", 119],
-    ["ml", "2522-5839", "Nature Machine Intelligence", "Nature Mach. Intell.", 16],
-    ["ml", "0004-3702", "Artificial Intelligence", "Artificial Intelligence", 10],
-    ["ml", "1384-5810", "Data Mining and Knowledge Discovery", "DMKD", 10, "1573-756X"],
-    ["ml", "0262-8856", "Image and Vision Computing", "Image Vision Comput.", 30],
-    ["ml", "0957-4174", "Expert Systems with Applications", "ESWA", 351, "1873-6793"],
-    ["ml", "0925-2312", "Neurocomputing", "Neurocomputing", 262],
-    ["coda", "1874-8961", "Mathematical Geosciences", "Math. Geosciences", 9, "1874-8953"],
-    ["coda", "0098-3004", "Computers & Geosciences", "Comp. & Geosci.", 14],
-    ["coda", "0375-6742", "Journal of Geochemical Exploration", "J. Geochem. Explor.", 23],
-    ["coda", "0883-2927", "Applied Geochemistry", "Applied Geochemistry", 36],
-    ["coda", "0162-1459", "Journal of the American Statistical Association", "JASA", 28, "1537-274X"],
-    ["coda", "1369-7412", "Journal of the Royal Statistical Society: Series B", "JRSS B", 13, "1467-9868"],
-    ["coda", "0035-9254", "Journal of the Royal Statistical Society: Series C (Applied Statistics)", "JRSS C", 6, "1467-9876"],
-    ["coda", "1932-6157", "The Annals of Applied Statistics", "Ann. Appl. Statistics", 10, "1941-7330"],
-    ["coda", "1471-082X", "Statistical Modelling", "Statistical Modelling", 1, "1477-0342 1471-0820"],
-    ["coda", "0167-9473", "Computational Statistics & Data Analysis", "CSDA", 9],
-    ["coda", "1436-3240", "Stochastic Environmental Research and Risk Assessment", "SERRA", 25, "1436-3259"],
-    ["coda", "0006-3444", "Biometrika", "Biometrika", 7, "1464-3510"],
-    ["coda", "1180-4009", "Environmetrics", "Environmetrics", 9, "1099-095X"],
-    ["coda", "0047-259X", "Journal of Multivariate Analysis", "J. Multivariate Anal.", 10, "1095-7243"],
-    ["coda", "0960-3174", "Statistics and Computing", "Stat. and Computing", 21, "1573-1375"],
-    ["coda", "0169-7439", "Chemometrics and Intelligent Laboratory Systems", "Chemometr. Intell. Lab.", 23],
-    ["broad", "0028-0836", "Nature", "Nature", 0, "1476-4687"],
-    ["broad", "0036-8075", "Science", "Science", 0, "1095-9203"],
-    ["broad", "0027-8424", "Proceedings of the National Academy of Sciences (PNAS)", "PNAS", 0, "1091-6490"],
-    ["broad", "2375-2548", "Science Advances", "Science Advances", 0],
-    ["broad", "1932-6203", "PLOS ONE", "PLOS ONE", 32]
-  ].map(([topic, issn, title, short, perMonth, alt]) => ({ topic, issn, title, short, perMonth, alt: alt ? alt.split(" ") : [] }));
+  const CATALOG = AREAS.flatMap(a => a.topics).flatMap(t => t.journals.map(([issn, title, short, perMonth, alt]) =>
+    ({ topic: t.id, issn, title, short, perMonth, alt: alt ? alt.split(" ") : [] })));
   const catalogByIssn = new Map(CATALOG.flatMap(e => [e.issn, ...e.alt].map(i => [i, e])));
-  const isBroad = (issn) => catalogByIssn.get(issn)?.topic === "broad";
   const asJournal = (e) => {
     const j = { issn: e.issn, title: e.title, topic: e.topic || "other" };
     if (e.short) j.short = e.short;
     if (!catalogByIssn.has(e.issn)) { if (e.alt?.length) j.alt = e.alt; if (e.perMonth) j.perMonth = e.perMonth; }
     return j;
   };
+  const PLOS_ISSN = "1932-6203";
 
+  // A followed journal can be narrowed down with j.filter:
+  //   none         every paper
+  //   "interests"  only papers that mention one of the reader's interests
+  //   "topics"     only papers matching EARLY_MATCH: how the first version treated PLOS ONE, kept for people who had it
+  const EARLY_MATCH = /\b(archaeolog\w*|pastoral(?! care)\w*|herders?\b|herding|nomad\w*|rangelands?|drylands?|arid lands?|remote(ly)?[- ]sens\w*|satellites?(?! (cells?|dna|rna|repeats?|glia\w*|sequences?|clinics?))\b|lidar|landsat|sentinel-?[12]|geospatial|gis\b|spatial analysis|compositional data|log-?ratio)/i;
+  const EARLY_WORDS = ["archaeology", "archaeological", "pastoral", "pastoralism", "herder", "herding", "nomad", "nomadic", "rangeland", "dryland", "arid land", "arid lands", "remote sensing", "remotely sensed", "satellite", "lidar", "landsat", "sentinel-1", "sentinel-2", "geospatial", "gis", "spatial analysis", "compositional data", "log-ratio", "logratio"];
+  const EARLY_LABEL = "Archaeology & drylands";
+  const isBroad = (issn) => catalogByIssn.get(issn)?.topic === "broad";
+  const isBig = (e) => isBroad(e.issn) || (catalogByIssn.get(e.issn)?.perMonth || e.perMonth || 0) >= 300; // worth offering a filter for
+
+  // what the first version of Stratum followed; only used to upgrade data from that time
   const DEFAULT_JOURNALS = [
     "2514-8362", "1075-2196", "2212-0548", "1556-4673",
     "0305-4403", "2352-409X", "1072-5369", "0003-813X",
@@ -172,11 +41,10 @@
     "1874-8961", "0098-3004",
     PLOS_ISSN
   ].map(i => asJournal(catalogByIssn.get(i)));
-
   const DEFAULT_INTERESTS = ["pastoralism", "herding", "drylands", "remote sensing", "lidar", "satellite", "computer vision", "deep learning", "machine learning", "compositional data", "log-ratio", "GIS"];
 
   const defaults = {
-    v: VERSION, hasPlos: true,
+    v: VERSION, hasPlos: true, hasFilters: true,
     journals: [], // new visitors choose theirs on the welcome screen
     known: {}, // journals followed in the past, so saved papers keep their journal name
     read: [], saved: {}, proxy: "", email: "", windowDays: 14, layout: "list", layoutChosen: false, volume: 45, showImages: true, elsevierImages: false,
@@ -194,25 +62,28 @@
   function load() {
     let s = null;
     try { const raw = localStorage.getItem(KEY); if (raw) s = JSON.parse(raw); } catch (e) {}
-    if (!s) return structuredClone(defaults);
+    const out = s ? upgrade(s) : structuredClone(defaults);
+    if (!out.layoutChosen) out.layout = "list"; // list is the default until the user picks one
+    return out;
+  }
+  // brings data from any earlier version, or an older backup file, up to date
+  function upgrade(s) {
     if ((s.v || 1) < 2) {
-      // upgrade: bring in the new topic list, keep anything added by hand, keep read and saved
+      // bring in the new topic list, keep anything added by hand, keep read and saved
       const known = new Set(DEFAULT_JOURNALS.map(j => j.issn));
       const extras = (s.journals || []).filter(j => !known.has(j.issn)).map(j => ({ issn: j.issn, title: j.title, topic: "other" }));
       s.journals = DEFAULT_JOURNALS.map(j => ({ ...j })).concat(extras);
-      s.v = VERSION;
-    }
-    if (s.v === 2) s.v = VERSION;
-    if (s.v === VERSION && !s.hasPlos) {
+    } else if (!s.hasPlos) {
       // version 3 adds PLOS ONE (once, so removing it later sticks)
       s.journals = (s.journals || []).filter(j => j.issn !== PLOS_ISSN).concat([asJournal(catalogByIssn.get(PLOS_ISSN))]);
-      s.hasPlos = true;
     }
-    delete s.cache;
+    if (!s.hasFilters) {
+      // the general journals used to be limited to a fixed set of topics: keep it that way for people who followed them
+      [...(s.journals || []), ...Object.values(s.known || {})].forEach(j => { if (isBroad(j.issn)) j.filter = "topics"; });
+    }
     if (!s.interests) s.interests = DEFAULT_INTERESTS.slice(); // saved before interests existed
-    const out = Object.assign(structuredClone(defaults), s);
-    if (!out.layoutChosen) out.layout = "list"; // list is the default until the user picks one
-    return out;
+    delete s.cache;
+    return Object.assign(structuredClone(defaults), s, { v: VERSION, hasPlos: true, hasFilters: true });
   }
   let saveWarned = false;
   function save() {
@@ -342,6 +213,9 @@
     const title = plain(Array.isArray(it.title) ? it.title[0] : it.title);
     if (!title || FRONT_MATTER.test(title)) return null;
     if (it.type && it.type !== "journal-article") return null;
+    // publishers also register decades-old issues; those are not new papers
+    const year = it.issued?.["date-parts"]?.[0]?.[0], added = new Date(it.created?.["date-time"] || Date.now()).getUTCFullYear();
+    if (year && year < added - 1) return null;
     const abs = plain(it.abstract).replace(/^(?:Abstract|ABSTRACT)\s*[:.]?\s+(?=[A-Z0-9])/, "");
     return {
       doi: it.DOI, issn, title, abstract: abs,
@@ -392,7 +266,8 @@
   }
 
   const PAGE = 1000, MAX_PAPERS = 5000; // Crossref sends at most 1,000 papers per request
-  async function fetchCrossref(issn, days) {
+  // key: the ISSN this journal is stored under, when its papers are listed under another one
+  async function fetchCrossref(issn, days, key = issn) {
     const params = {
       sort: "created", order: "desc", rows: PAGE,
       filter: `from-created-date:${ymd(daysAgo(days))},type:journal-article`,
@@ -414,15 +289,19 @@
       if (!page.length) break;
       got += page.length;
       oldest = Date.parse(page[page.length - 1].created?.["date-time"]) || oldest;
-      page.forEach(it => { const x = normalize(it, issn); if (x) items.push(x); });
+      page.forEach(it => { const x = normalize(it, key); if (x) items.push(x); });
     } while (!total || (got < total && got < MAX_PAPERS));
     // covers: how many days back the list really reaches, when there were too many papers to load them all
     return { items, total, covers: got < total ? (Date.now() - oldest) / 86400000 : Infinity };
   }
 
-  // PLOS ONE publishes about 50 papers a day. PLOS has its own search, which finds the matching ones in one request.
-  async function fetchPlos(days) {
-    const anyWord = (field) => PLOS_WORDS.map(w => `${field}:${w}`).join(" OR ");
+  // PLOS ONE publishes about 50 papers a day. When it is narrowed down to certain words,
+  // PLOS's own search finds the matching papers in one request.
+  async function fetchPlos(words, days) {
+    const terms = words.map(w => fold(w).replace(/[^a-z0-9\s-]/g, " ").trim()).filter(Boolean).slice(0, 60)
+      .map(w => /[\s-]/.test(w) ? `"${w}"` : `(${w} OR ${w}*)`);
+    if (!terms.length) return { items: [], total: 0, covers: Infinity };
+    const anyWord = (field) => terms.map(t => `${field}:${t}`).join(" OR ");
     const p = new URLSearchParams({
       q: `${anyWord("title")} OR ${anyWord("abstract")}`,
       fl: "id,title,abstract,author_display,publication_date,article_type",
@@ -438,15 +317,33 @@
         date: Date.parse(d.publication_date), url: `https://doi.org/${d.id}`, pii: null
       };
     });
-    return { items, total: r.numFound, covers: Infinity };
+    const last = r.docs[r.docs.length - 1];
+    return { items, total: r.numFound, covers: r.numFound > r.docs.length ? (Date.now() - Date.parse(last.publication_date)) / 86400000 : Infinity };
   }
 
-  async function fetchJournal(issn, days) {
-    const r = issn === PLOS_ISSN ? await fetchPlos(days) : await fetchCrossref(issn, days);
-    if (isBroad(issn)) r.items = r.items.filter(x => BROAD_MATCH.test(x.title + " " + x.abstract));
+  // what a journal is narrowed down to, as text: papers are loaded again when this changes
+  const filterKey = (j) => j.filter === "interests" ? "interests:" + (state.interests || []).join("|") : j.filter || "";
+
+  async function fetchJournal(j, days) {
+    const { issn, filter } = j, cat = catalogByIssn.get(issn);
+    let r;
+    if (filter === "interests" && !(state.interests || []).length) return { items: [], total: 0, covers: Infinity };
+    const keep = filter === "topics" ? (t) => EARLY_MATCH.test(t) : filter === "interests" ? anyInterest() : null;
+    if (issn === PLOS_ISSN && keep) r = await fetchPlos(filter === "topics" ? EARLY_WORDS : state.interests, days);
+    else {
+      r = await fetchCrossref(j.via || cat?.issn || issn, days, issn); // it may be followed under another of its ISSNs
+      // Crossref lists some journals' papers under only one of their ISSNs. The built-in list has the right one;
+      // for a journal someone added, try the others and remember which one works.
+      if (!r.total && !cat && !j.via) for (const other of j.alt || []) {
+        const a = await fetchCrossref(other, days, issn);
+        if (a.total) { r = a; j.via = other; save(); break; }
+      }
+    }
+    if (keep) r.items = r.items.filter(x => keep(fold(x.title + " " + x.abstract)));
     r.items.forEach(x => { if (x.abstract.length > 1500) x.abstract = x.abstract.slice(0, 1500) + "…"; });
     return r;
   }
+  function anyInterest() { const ms = interestMatchers().slice(); return (t) => ms.some(m => m.re.test(t)); }
 
   // The loader keeps asking "which journal needs papers now?", so journals added or a longer time window
   // chosen while it is running are picked up straight away.
@@ -457,7 +354,7 @@
     const r = store.get(j.issn);
     if (forced.has(j.issn)) return true;
     if (Date.now() - (failed.get(j.issn) || 0) < RETRY_MS) return false;
-    return !r || r.days < state.windowDays || Date.now() - r.at > STALE_MS;
+    return !r || r.days < state.windowDays || Date.now() - r.at > STALE_MS || (r.filter || "") !== filterKey(j);
   }
   function nextJournal() {
     const todo = state.journals.filter(j => !busy.has(j.issn) && needsLoad(j));
@@ -478,14 +375,14 @@
     const worker = async () => {
       let j;
       while ((j = nextJournal())) {
-        const { issn } = j, days = state.windowDays;
+        const { issn } = j, days = state.windowDays, filter = filterKey(j);
         busy.add(issn); forced.delete(issn);
         setStatus(loadText()); syncPicker();
         try {
-          const r = await fetchJournal(issn, days);
+          const r = await fetchJournal(j, days);
           failed.delete(issn);
           if (journalFor(issn)) {
-            const rec = { issn, at: Date.now(), days, ...r };
+            const rec = { issn, at: Date.now(), days, filter, ...r };
             store.set(issn, rec); touch();
             db("readwrite", s => s.put(rec));
           }
@@ -600,21 +497,10 @@
     return text.split(re).map((part, i) => i % 2 ? h("mark", {}, part) : part);
   }
 
-  // ---------- welcome: pick topics, start with a few key journals each ----------
-  const STARTERS = {
-    digarch: ["2514-8362", "1075-2196", "2212-0548", "1556-4673"],
-    arch: ["0305-4403", "0003-598X", "2352-409X", "1072-5369", "0003-813X"],
-    rs: ["0034-4257", "0924-2716", "1569-8432"],
-    geo: ["1365-8816", "1361-1682", "0198-9715", "1523-0406"],
-    past: ["2041-7136", "0822-7942", "0140-1963", "1085-3278", "1550-7424"],
-    ml: ["0162-8828", "0920-5691", "0031-3203", "0885-6125"],
-    coda: ["1874-8961", "0098-3004", "0375-6742", "0035-9254"],
-    broad: ["0028-0836", "0027-8424", PLOS_ISSN]
-  };
+  // ---------- welcome: pick subjects, start with a few key journals each ----------
   const chosen = new Set();
   function welcome() {
-    const starters = (id) => STARTERS[id].map(i => catalogByIssn.get(i));
-    const picked = () => [...chosen].flatMap(starters);
+    const picked = () => TOPICS.filter(t => chosen.has(t.id)).flatMap(t => t.start).map(i => catalogByIssn.get(i));
     const go = h("button", { class: "btn primary", type: "button", onclick: () => {
       const list = picked();
       list.forEach(e => setFollow(e, true));
@@ -622,30 +508,34 @@
       window.scrollTo({ top: 0 });
       render(); refresh();
       toast(`Following ${list.length} journals. Change them any time in Journals & settings.`, { label: "Open", run: () => openDialog("journals") });
-    } });
+    } }, "Start reading");
+    const sum = h("b", {}), names = h("small", {});
     const sync = () => {
-      const n = picked().length;
-      go.disabled = !n;
-      go.textContent = n ? `Follow ${n} journals and start reading` : "Pick a topic to start";
+      const es = picked(), rate = es.reduce((s, e) => s + e.perMonth, 0);
+      go.disabled = !es.length;
+      sum.textContent = es.length ? `${es.length} journals, about ${num(rate)} papers a month` : "Pick at least one subject";
+      names.textContent = !es.length ? "You'll start with a few key journals for each."
+        : rate > 500 ? "That's a lot to keep up with. You can drop journals later in Settings."
+        : es.slice(0, 4).map(e => e.title).join(", ") + (es.length > 4 ? ` and ${es.length - 4} more` : "");
     };
-    const cards = TOPICS.filter(t => STARTERS[t.id]).map(t => {
-      const es = starters(t.id), names = es.map(e => e.title.replace(/ \(PNAS\)$/, "")), rate = es.reduce((s, e) => s + e.perMonth, 0);
-      const box = h("input", { type: "checkbox" });
-      box.checked = chosen.has(t.id);
-      box.addEventListener("change", () => { box.checked ? chosen.add(t.id) : chosen.delete(t.id); sync(); });
-      const about = t.id === "broad" ? `${names.join(", ")}. Only their papers on ${BROAD_ABOUT}.`
-        : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more. About ${num(rate)} papers a month.`;
-      return h("label", { class: "topic", style: `--jc: var(--t${t.c})` }, box, h("span", {}, h("b", {}, t.label), h("small", {}, about)));
-    });
+    const areas = AREAS.map(a => h("fieldset", { class: "area" }, h("legend", {}, a.label),
+      h("div", { class: "subjects" }, ...a.topics.map(t => {
+        const box = h("input", { type: "checkbox" });
+        box.checked = chosen.has(t.id);
+        box.addEventListener("change", () => { box.checked ? chosen.add(t.id) : chosen.delete(t.id); sync(); });
+        const eg = t.start.map(i => catalogByIssn.get(i).title).join(", ");
+        return h("label", { class: "subject", style: `--jc: var(--t${t.color})`, title: `Starts with ${eg}` }, box, t.label);
+      }))));
     sync();
     return h("section", { class: "welcome", "aria-labelledby": "welcomeTitle" },
       h("div", {}, h("h2", { id: "welcomeTitle" }, "What do you want to follow?"),
-        h("p", {}, "Stratum gathers new papers from the journals you choose and remembers what you've read. Pick a topic or two to start with a few key journals. You can add or remove journals at any time.")),
-      h("div", { class: "topics" }, ...cards),
-      h("div", { class: "row" }, go,
+        h("p", {}, "Stratum gathers new papers from the journals you choose and remembers what you've read. Pick your subjects to start. You can add or remove journals at any time.")),
+      ...areas,
+      h("div", { class: "welcome-bar" }, h("div", { role: "status" }, sum, names), go),
+      h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onclick: () => openDialog("journals") }, "Choose journals myself"),
         h("button", { class: "btn quiet", type: "button", onclick: () => openDialog("backup") }, "Restore a backup")),
-      h("p", { class: "hint" }, "No account needed. Your choices are stored only in this browser. ", h("a", { href: "privacy.html" }, "Privacy")));
+      h("p", { class: "hint" }, "No account needed. Your choices are stored only in this browser."));
   }
 
   // the feed is drawn a screenful at a time; more is added as you scroll
@@ -699,10 +589,10 @@
     base.forEach(x => { const t = topicOf(x.issn).id; countBy[t] = (countBy[t] || 0) + 1; });
     const usedTopics = TOPICS.filter(t => state.journals.some(j => (j.topic || "other") === t.id));
     $("#chips").replaceChildren(
-      h("button", { class: "chip", type: "button", "aria-pressed": String(!topicFilter), onclick: () => { topicFilter = null; render(); } }, "All topics"),
-      h("button", { class: "chip star", type: "button", "aria-pressed": String(interestOnly), title: "Only papers matching your interests",
+      h("button", { class: "chip", type: "button", "aria-pressed": String(!topicFilter), onclick: () => { topicFilter = null; render(); } }, "All subjects"),
+      h("button", { class: "chip star", type: "button", "aria-pressed": String(interestOnly), title: (state.interests || []).length ? "Only papers matching your interests" : "Choose words to highlight in new papers",
         onclick: () => { if (!(state.interests || []).length) { openDialog("interests"); return; } interestOnly = !interestOnly; render(); } },
-        "★ My interests", h("span", { class: "n" }, String(base.filter(x => interestScore(x).score > 0).length))),
+        ...((state.interests || []).length ? ["★ My interests", h("span", { class: "n" }, String(base.filter(x => interestScore(x).score > 0).length))] : ["★ Add interests"])),
       ...usedTopics.map(t => h("button", {
         class: "chip", type: "button", style: `--jc: var(--t${t.c})`, "aria-pressed": String(topicFilter === t.id), title: t.label,
         onclick: () => { topicFilter = topicFilter === t.id ? null : t.id; if (topicFilter) journalFilter = null; render(); }
@@ -1170,6 +1060,7 @@
   }
   function openDialog(which) { // also used directly as a click handler, so "which" can be an event
     pick.q = ""; pick.remote = null; $("#pickQ").value = "";
+    pick.first = new Set(state.journals.map(j => j.topic)); // subjects this reader follows are listed first
     $("#restoreConfirm").replaceChildren(); $("#bulkResult").textContent = "";
     fillReading(); renderPicker();
     showTab(TABS.includes(which) ? which : "journals");
@@ -1190,14 +1081,19 @@
   });
 
   // ---------- settings: choosing journals ----------
-  const pick = { q: "", show: "all", topic: "", remote: null, rows: [], groups: [] };
+  const pick = { q: "", show: "all", topic: "", remote: null, first: new Set(), rows: [], groups: [] };
   const issnsOf = (e) => [e.issn, ...(e.alt || [])];
   const followedAs = (e) => state.journals.find(j => issnsOf(e).includes(j.issn));
   const topicIdOf = (e) => { const t = followedAs(e)?.topic || e.topic; return topicById[t] ? t : "other"; };
 
   function setFollow(e, on) {
     const cur = followedAs(e);
-    if (on && !cur) state.journals.push(asJournal({ ...e, topic: topicIdOf(e) }));
+    if (on && !cur) {
+      const j = asJournal({ ...e, topic: topicIdOf(e) }), before = state.known[j.issn];
+      if (before?.filter) j.filter = before.filter;
+      if (before?.via) j.via = before.via;
+      state.journals.push(j);
+    }
     if (!on && cur) {
       state.known[cur.issn] = cur;
       state.journals = state.journals.filter(j => j !== cur);
@@ -1224,38 +1120,52 @@
     const own = [...state.journals, ...Object.values(state.known)].filter(j => !catalogByIssn.has(j.issn) && !seen.has(j.issn) && seen.add(j.issn));
     return CATALOG.concat(own.map(j => ({ ...j, own: true })));
   }
+  const plainWords = (q) => q.split(/[\s&,]+/).filter(w => w && w !== "and"); // Crossref finds nothing when a search contains "&"
   const sortName = (e) => e.title.replace(/^the /i, "");
   function matchesPick(e) {
     const q = fold(pick.q);
     if (!q) return true;
     if (issnOk(pick.q)) return issnsOf(e).includes(normIssn(pick.q));
-    const hay = fold(`${e.title} ${e.short || ""} ${issnsOf(e).join(" ")}`);
-    return q.split(/\s+/).every(w => hay.includes(w));
+    const hay = fold(`${e.title} ${e.short || ""} ${issnsOf(e).join(" ")} ${topicById[topicIdOf(e)].label}`);
+    return plainWords(q).every(w => hay.includes(w));
   }
   function aboutJournal(e) {
     if (e.quiet) return "No papers in the last two years";
     const rate = e.perMonth ? `About ${num(e.perMonth)} paper${e.perMonth === 1 ? "" : "s"} a month` : "";
-    if (isBroad(e.issn)) return `Only papers on ${BROAD_ABOUT}`;
     return [rate, e.publisher].filter(Boolean).join(" · ") || `ISSN ${e.issn}`;
+  }
+  function topicOptions() {
+    return [...AREAS.map(a => h("optgroup", { label: a.label }, ...a.topics.map(t => h("option", { value: t.id }, t.label)))), h("option", { value: "other" }, "Other")];
   }
   function journalRow(e) {
     const box = h("input", { type: "checkbox" });
     box.addEventListener("change", () => { setFollow(e, box.checked); followChanged(); });
     const note = h("span", { class: "jstate" });
-    const sel = e.own ? h("select", { "aria-label": `Topic for ${e.title}` }, ...TOPICS.map(t => h("option", { value: t.id }, t.short))) : null;
+    const sel = e.own ? h("select", { "aria-label": `Subject for ${e.title}` }, ...topicOptions()) : null;
     sel?.addEventListener("change", () => {
       const j = followedAs(e);
       if (j) { j.topic = sel.value; save(); render(); syncPicker(); }
     });
-    pick.rows.push({ e, box, note, sel });
+    const old = (followedAs(e) || state.known[e.issn])?.filter === "topics";
+    const only = isBig(e) ? h("select", { "aria-label": `Which papers from ${e.title}` },
+      h("option", { value: "" }, "All papers"), h("option", { value: "interests" }, "Only my interests"),
+      old ? h("option", { value: "topics" }, EARLY_LABEL) : null) : null;
+    only?.addEventListener("change", () => {
+      const j = followedAs(e);
+      if (!j) return;
+      if (only.value) j.filter = only.value; else delete j.filter;
+      followChanged();
+    });
+    pick.rows.push({ e, box, note, sel, only });
     return h("li", { class: "jpick" },
-      h("label", { title: `ISSN ${issnsOf(e).join(", ")}` }, box, h("span", { class: "jt" }, h("b", {}, e.title), h("small", {}, aboutJournal(e), note))), sel);
+      h("label", { title: `ISSN ${issnsOf(e).join(", ")}` }, box, h("span", { class: "jt" }, h("b", {}, e.title), h("small", {}, aboutJournal(e), note))), only, sel);
   }
 
   function renderPicker() {
     pick.rows = []; pick.groups = [];
     const list = offered().filter(e => matchesPick(e) && (pick.show === "all" || followedAs(e)) && (!pick.topic || topicIdOf(e) === pick.topic));
-    const groups = TOPICS.map(t => ({ t, es: list.filter(e => topicIdOf(e) === t.id).sort((a, b) => sortName(a).localeCompare(sortName(b))) })).filter(g => g.es.length);
+    const order = [...TOPICS.filter(t => pick.first.has(t.id)), ...TOPICS.filter(t => !pick.first.has(t.id))];
+    const groups = order.map(t => ({ t, es: list.filter(e => topicIdOf(e) === t.id).sort((a, b) => sortName(a).localeCompare(sortName(b))) })).filter(g => g.es.length);
     $("#pickGroups").replaceChildren(...groups.map(({ t, es }) => {
       const count = h("span", { class: "n" }), all = h("button", { class: "text-btn", type: "button" });
       all.addEventListener("click", () => {
@@ -1282,8 +1192,8 @@
     const shown = new Set(list.flatMap(issnsOf));
     if (!pick.q) {
       if (!list.length) note(pick.show === "mine"
-        ? (pick.topic ? "You're not following any journals on this topic." : "You're not following any journals yet.")
-        : "No journals are listed under this topic.",
+        ? (pick.topic ? "You're not following any journals in this subject." : "You're not following any journals yet.")
+        : "No journals are listed under this subject.",
         h("button", { class: "btn", type: "button", onclick: () => { pick.show = "all"; pick.topic = ""; renderPicker(); } }, "Show all journals"));
     } else if (r?.state === "wait") note(list.length ? "Looking for more in Crossref…" : "Not in the list here. Looking in Crossref…");
     else if (r?.state === "error") note("Couldn't reach Crossref to look for more.", h("button", { class: "btn", type: "button", onclick: searchCrossref }, "Try again"));
@@ -1304,14 +1214,16 @@
     if (!dlg.open && !pick.rows.length) return;
     $("#pickShow [data-show=mine]").textContent = `Following ${mine}`;
     const since = daysAgo(state.windowDays);
-    pick.rows.forEach(({ e, box, note, sel }) => {
+    pick.rows.forEach(({ e, box, note, sel, only }) => {
       const j = followedAs(e);
       box.checked = !!j;
       if (sel) { sel.hidden = !j; sel.value = topicIdOf(e); }
+      if (only) { only.hidden = !j; only.value = j?.filter || ""; }
       let text = "", bad = false;
       if (j) {
         const r = store.get(j.issn);
-        if (busy.has(j.issn) || (!r && needsLoad(j))) text = "Loading papers…";
+        if (j.filter === "interests" && !(state.interests || []).length) text = "Add words under Interests first";
+        else if (busy.has(j.issn) || (needsLoad(j) && (!r || (r.filter || "") !== filterKey(j)))) text = "Loading papers…";
         else if (failed.has(j.issn)) { text = "Couldn't load, press Refresh to retry"; bad = true; }
         else if (r) text = `${num(r.items.filter(x => x.date >= since).length)} in your feed`;
       }
@@ -1323,7 +1235,7 @@
       count.textContent = `${n} of ${es.length}`;
       all.textContent = n === es.length ? "Unfollow all" : "Follow all";
     });
-    const rate = state.journals.reduce((s, j) => s + (catalogByIssn.get(j.issn)?.perMonth || j.perMonth || 0), 0);
+    const rate = state.journals.filter(j => !j.filter).reduce((s, j) => s + (catalogByIssn.get(j.issn)?.perMonth || j.perMonth || 0), 0);
     $("#footFollow").replaceChildren("Following ", h("b", {}, `${mine} journal${mine === 1 ? "" : "s"}`), rate ? `, about ${num(rate)} papers a month` : "");
     $("#footLoad").textContent = loading ? loadText() : !mine ? "Tick a journal to start" : state.journals.some(j => failed.has(j.issn)) ? "Some journals couldn't load" : "Feed is up to date";
   }
@@ -1344,7 +1256,7 @@
       if (issnOk(q)) {
         try { ms = [(await crossref(`/journals/${normIssn(q)}`, {}, true)).message]; }
         catch (e) { if (e.status !== 404) throw e; ms = []; }
-      } else ms = (await crossref("/journals", { query: q, rows: 20 }, true)).message.items;
+      } else ms = (await crossref("/journals", { query: plainWords(q).join(" ") || q, rows: 20 }, true)).message.items;
       run.found = ms.filter(m => m.ISSN?.length).map(fromCrossref);
       run.state = "done";
     } catch (e) { run.state = "error"; }
@@ -1364,7 +1276,7 @@
   $("#pickClear").addEventListener("click", () => { clearTimeout(pickTimer); pick.q = ""; pick.remote = null; $("#pickQ").value = ""; renderPicker(); $("#pickQ").focus(); });
   const clearPickSearch = () => { clearTimeout(pickTimer); pick.q = ""; pick.remote = null; $("#pickQ").value = ""; };
   $("#pickShow").addEventListener("click", (e) => { const b = e.target.closest("[data-show]"); if (b) { clearPickSearch(); pick.show = b.dataset.show; renderPicker(); $("#pickList").scrollTop = 0; } });
-  $("#pickTopic").replaceChildren(h("option", { value: "" }, "All topics"), ...TOPICS.map(t => h("option", { value: t.id }, t.short)));
+  $("#pickTopic").replaceChildren(h("option", { value: "" }, "All subjects"), ...topicOptions());
   $("#pickTopic").addEventListener("change", (e) => { clearPickSearch(); pick.topic = e.target.value; renderPicker(); $("#pickList").scrollTop = 0; });
 
   $("#bulkBtn").addEventListener("click", async () => {
@@ -1399,6 +1311,8 @@
     interestKey = null; if (net) net.key = null;
     if (!state.interests.length) interestOnly = false;
     save(); renderInterests(); syncPicker(); render();
+    clearTimeout(followTimer);
+    followTimer = setTimeout(refresh, 800); // journals narrowed to your interests load again
   }
   function renderInterests() {
     const list = state.interests || [], feed = inFeed(), counts = {};
@@ -1557,7 +1471,7 @@
     const stage = h("div", { class: "net-stage" }, canvas, tip, zoom, wait);
     const detail = h("div", { class: "net-detail" });
     const hint = h("p", { class: "net-hint" },
-      `${items.length} papers${items.length === NET_MAX ? " (the newest 700; pick a topic to narrow it down)" : ""}. Papers that share key terms or authors are linked, and colours are topics. Faded dots are already read. Drag to move, scroll to zoom, click a dot to read the paper.`);
+      `${items.length} papers${items.length === NET_MAX ? " (the newest 700; pick a subject to narrow it down)" : ""}. Papers that share key terms or authors are linked, and colours are topics. Faded dots are already read. Drag to move, scroll to zoom, click a dot to read the paper.`);
     const el = h("div", { class: "net" }, hint, h("div", { class: "net-body" }, stage, detail));
     net = { key, el, canvas, tip, wait, detail, stage, items, nodes: [], links: [], adj: new Map(), selected: null, hover: null, transform: null };
     const me = net;
@@ -1735,7 +1649,7 @@
 
   // ---------- back to top ----------
   const toTop = $("#toTop");
-  window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 700; }, { passive: true });
+  window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 700 || $("#feed").classList.contains("welcoming"); }, { passive: true });
   toTop.addEventListener("click", () => {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
@@ -1912,8 +1826,7 @@
       `Backup from ${when}: ${d.journals.length} journals, ${Object.keys(d.saved || {}).length} saved papers, ${(d.read || []).length} read marks. Restoring replaces what's in this browser now.`,
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: () => {
-          const { cache, ...mine } = d; // old backups never held articles, but make sure
-          state = Object.assign(structuredClone(defaults), mine, { v: VERSION });
+          state = upgrade(structuredClone(d));
           interestKey = null; if (net) net.key = null;
           failed.clear();
           $("#volume").value = String(state.volume ?? 45);
