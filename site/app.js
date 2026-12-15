@@ -233,11 +233,12 @@
   const ymd = (ts) => new Date(ts).toISOString().slice(0, 10);
   const daysAgo = (n) => Date.now() - n * 86400000;
 
+  const offline = () => navigator.onLine === false;
   async function getJSON(url, tries = 4) {
     for (let a = 0; a < tries; a++) {
       let res;
       try { res = await fetch(url, { signal: AbortSignal.timeout?.(45000) }); }
-      catch (e) { if (a === tries - 1) throw e; await sleep(1500 * (a + 1)); continue; }
+      catch (e) { if (a === tries - 1 || offline()) throw e; await sleep(1500 * (a + 1)); continue; }
       if (res.ok) return res.json();
       if (res.status === 429 || res.status >= 500) { await sleep(2500 * (a + 1)); continue; }
       const err = new Error(`HTTP ${res.status}`); err.status = res.status; throw err;
@@ -406,7 +407,9 @@
   function renderNotices() {
     const out = [];
     const bad = state.journals.filter(j => failed.has(j.issn));
-    if (bad.length) out.push(h("div", { class: "notice", role: "status" },
+    if (offline()) lastUpdated() && out.push(h("div", { class: "notice info", role: "status" },
+      "You're offline. Papers loaded earlier are still here, and new ones load when you're connected again."));
+    else if (bad.length) out.push(h("div", { class: "notice", role: "status" },
       `Couldn't load ${bad.map(shortOf).join(", ")} this time. Any papers loaded earlier are still shown. Press Refresh to try again.`));
     state.journals.forEach(j => {
       const r = store.get(j.issn);
@@ -694,6 +697,7 @@
 
     if (!list.length) {
       if (view === "saved") feed.append(emptyState("Nothing saved", "Press Save on an article to keep it here for later."));
+      else if (offline() && !lastUpdated()) feed.append(emptyState("No papers yet", "Connect to the internet to load your journals for the first time."));
       else if (loading || !lastUpdated()) feed.append(emptyState("Fetching articles…", "This takes a few seconds the first time."));
       else if (query || journalFilter) feed.append(emptyState("No papers match", query ? `Nothing here contains “${query}”. Try fewer words, the All tab, or a longer time window.` : "This journal has nothing in this view and time window.", "Clear search and journal", clearSearch));
       else if (view === "unread") feed.append(emptyState("You're all caught up", "Nothing unread in this time window.", "Show all articles", () => setView("all")));
@@ -2064,4 +2068,31 @@
   render();
   Promise.race([loadStore(), sleep(3000)]).then(() => { render(); refresh(); nameOldSaves(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  window.addEventListener("offline", renderNotices);
+  window.addEventListener("online", () => { failed.clear(); renderNotices(); refresh(); });
+
+  // ---------- installing as an app ----------
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {})); // opens offline
+
+  // Chrome, Edge and similar hand us their install prompt; Apple's browsers have no such prompt, so explain the menu.
+  let installPrompt = null;
+  function fillInstall() {
+    const ua = navigator.userAgent, touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPads say they are Macs
+    const phone = /iPhone|iPad|iPod/.test(ua) || touchMac, macSafari = !phone && /Macintosh/.test(ua) && /Version\/[\d.]+ Safari/.test(ua);
+    const inApp = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    // an app stays tied to the address it was installed from, so don't suggest it on Netlify's own address
+    const show = !inApp && !location.hostname.endsWith(".netlify.app") && !!(installPrompt || phone || macSafari);
+    $("#installOpt").hidden = !show;
+    $("#installRow").hidden = !installPrompt;
+    if (show) $("#installHint").textContent = installPrompt ? "Gives Stratum its own icon and window, and opens it without a connection. Your journals and saved papers come with you."
+      : `${phone ? "Tap your browser's Share button, then Add to Home Screen." : "In Safari's menu bar, choose File, then Add to Dock."} The app keeps its own journals and saved papers, so move yours over with a backup first (Backup, above).`;
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; fillInstall(); });
+  window.addEventListener("appinstalled", () => { installPrompt = null; fillInstall(); toast("Stratum is installed"); });
+  $("#installBtn").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    const p = installPrompt; installPrompt = null; // each prompt works once
+    p.prompt(); await p.userChoice; fillInstall();
+  });
+  fillInstall();
 })();

@@ -6,6 +6,7 @@
 <title>Stratum Reader</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232c6a5c'/%3E%3Cpath d='M6 13c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' opacity='.5'/%3E%3Cpath d='M6 18.5c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' opacity='.75'/%3E%3Cpath d='M6 24c3.6-2.4 6.6-2.4 10 0s6.4 2.4 10 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='7.6' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#2c6a5c">
 <meta name="apple-mobile-web-app-title" content="Stratum">
 <meta name="description" content="New papers from the journals you choose, in one place. Free, with no account.">
@@ -229,6 +230,11 @@
         <p class="hint">Optional. Crossref, the service that lists new papers, loads three journals at a time instead of one for people who give an email. It is sent only to Crossref, so they can contact you if something goes wrong.</p>
         <input id="emailInput" type="email" placeholder="you@university.edu" autocomplete="email">
         <p class="feedback" id="emailInfo" role="status"></p>
+      </section>
+      <section class="opt" id="installOpt" hidden>
+        <h3>Use Stratum as an app</h3>
+        <p class="hint" id="installHint"></p>
+        <div class="row" id="installRow" hidden><button class="btn primary" id="installBtn" type="button">Install Stratum</button></div>
       </section>
     </div>
 
