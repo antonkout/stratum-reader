@@ -2014,6 +2014,7 @@
   }
   function selItem() { return lastList.find(x => x.doi === selDoi) || state.saved[selDoi]; }
   $("#keysBtn").addEventListener("click", () => $("#keysDlg").showModal());
+  $("#keysBtn2").addEventListener("click", () => $("#keysDlg").showModal()); // in Settings, opens on top of it
   $("#keysClose").addEventListener("click", () => $("#keysDlg").close());
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
