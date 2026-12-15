@@ -14,6 +14,7 @@
 <link rel="preload" href="fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/literata-500-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -203,10 +204,19 @@
 
     <div class="set-panel" id="panel-reading" role="tabpanel" aria-labelledby="settab-reading" hidden>
       <section class="opt">
+        <h3>Appearance</h3>
+        <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Appearance">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">Match device</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+        <p class="hint">Match device follows your phone or computer's own light or dark setting.</p>
+      </section>
+      <section class="opt">
         <h3>Pictures</h3>
         <label class="check"><input id="imgToggle" type="checkbox"> <span>Show figures from PLOS ONE papers<br><span class="hint">PLOS ONE is open access, so its figures are free to show.</span></span></label>
         <label class="check"><input id="elsToggle" type="checkbox"> <span>Also load figures from Elsevier's website<br><span class="hint">Off unless you turn it on. These pictures belong to the publisher and come straight from its servers, which can then see your IP address.</span></span></label>
-        <p class="hint">Papers without a figure get a drawn pattern.</p>
+        <p class="hint">Papers without a figure get a drawn pattern in Grid view and a coloured edge in List view.</p>
       </section>
       <section class="opt">
         <h3><label for="proxyInput">Open papers through your library</label></h3>

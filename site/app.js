@@ -47,7 +47,7 @@
     v: VERSION, hasPlos: true, hasFilters: true,
     journals: [], // new visitors choose theirs on the welcome screen
     known: {}, // journals followed in the past, so saved papers keep their journal name
-    read: [], saved: {}, proxy: "", email: "", windowDays: 14, layout: "list", layoutChosen: false, volume: 45, showImages: true, elsevierImages: false,
+    read: [], saved: {}, proxy: "", email: "", windowDays: 14, layout: "list", layoutChosen: false, volume: 45, showImages: true, elsevierImages: false, figuresAsked: false, theme: "auto",
     notes: {}, interests: [], sort: "new", lastBackup: 0
   };
 
@@ -412,6 +412,13 @@
       if (r && r.covers < state.windowDays) out.push(h("div", { class: "notice info", role: "status" },
         `${j.title} published ${num(r.total)} papers in this period, too many to load at once. You're seeing about the last ${Math.max(1, Math.floor(r.covers))} days of it.`));
     });
+    // Elsevier's figures are off unless chosen. Readers whose feed is largely Elsevier get asked once, in the feed.
+    const els = view === "saved" ? 0 : inFeed().filter(x => x.pii).length;
+    if (!state.elsevierImages && state.showImages !== false && !state.figuresAsked && els >= 5) out.push(h("div", { class: "notice info fig-offer" },
+      h("span", {}, `${num(els)} papers in your feed come from Elsevier journals, which have figures Stratum can show. They load from Elsevier's website, so Elsevier can see when you view them.`),
+      h("span", { class: "row" },
+        h("button", { class: "btn primary", type: "button", onclick: () => { state.elsevierImages = true; state.figuresAsked = true; save(); render(); toast("Showing Elsevier figures. You can turn them off in Settings → Reading."); } }, "Show figures"),
+        h("button", { class: "btn quiet", type: "button", onclick: () => { state.figuresAsked = true; save(); render(); } }, "No thanks"))));
     $("#notices").replaceChildren(...out);
   }
   function lastUpdated() {
@@ -619,7 +626,14 @@
     applySelection(false);
   }
 
+  // light or dark: "auto" follows the device; theme.js applies the choice early on page load
+  function applyTheme() {
+    const t = state.theme === "light" || state.theme === "dark" ? state.theme : null, root = document.documentElement;
+    if ((root.getAttribute("data-theme") || null) !== t) t ? root.setAttribute("data-theme", t) : root.removeAttribute("data-theme");
+    document.querySelectorAll("#themeSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === (t || "auto"))));
+  }
   function render() {
+    applyTheme(); // also covers restoring a backup
     const readSet = new Set(state.read);
     const feedAll = inFeed();
     const unreadAll = feedAll.filter(x => !readSet.has(x.doi));
@@ -847,7 +861,12 @@
     }, { rootMargin: "400px 0px" });
     cvs.forEach(cv => coverObserver.observe(cv));
   }
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { render(); netDraw(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!state.theme || state.theme === "auto") { render(); netDraw(); } });
+  $("#themeSeg")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme-choice]");
+    if (!b || b.dataset.themeChoice === (state.theme || "auto")) return;
+    state.theme = b.dataset.themeChoice; save(); render(); netDraw(); // pictures and the network are redrawn in the new colours
+  });
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -1412,7 +1431,7 @@
     return !v || isEmail(v) ? v : null;
   }
   $("#imgToggle").addEventListener("change", (e) => { state.showImages = e.target.checked; save(); });
-  $("#elsToggle").addEventListener("change", (e) => { state.elsevierImages = e.target.checked; save(); });
+  $("#elsToggle").addEventListener("change", (e) => { state.elsevierImages = e.target.checked; state.figuresAsked = true; save(); render(); });
   $("#proxyInput").addEventListener("input", () => { const v = checkProxy(); if (v !== null) { state.proxy = v; save(); } });
   $("#emailInput").addEventListener("input", () => { const v = checkEmail(); if (v !== null) { state.email = v; save(); } });
 
