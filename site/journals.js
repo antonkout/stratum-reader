@@ -3,9 +3,10 @@
 // A journal is one line: [ISSN, title, short name, papers a month (rough average), other ISSNs].
 // Leave the short name empty to use the title. Use the ISSN that Crossref lists the papers under.
 // "start" holds the ISSNs a new reader follows when they pick that subject on the welcome screen.
+// An area's id picks its icon on the welcome screen; "color" is one of --t1 to --t8 in styles.css.
 // Every ISSN was checked against Crossref in December 2026.
 window.STRATUM = { areas: [
-  { label: "Health & medicine", topics: [
+  { id: "health", label: "Health & medicine", color: 7, topics: [
     { id: "med", label: "Medicine", short: "Medicine", color: 7, start: ["0028-4793", "0140-6736", "1078-8956", "1549-1676"], journals: [
       ["0003-4819", "Annals of Internal Medicine", "Ann. Intern. Med.", 56, "1539-3704"],
       ["1741-7015", "BMC Medicine", "", 78],
@@ -47,7 +48,7 @@ window.STRATUM = { areas: [
       ["0166-2236", "Trends in Neurosciences", "", 11],
     ] },
   ] },
-  { label: "Life sciences", topics: [
+  { id: "life", label: "Life sciences", color: 4, topics: [
     { id: "bio", label: "Cell & molecular biology", short: "Cell biology", color: 1, start: ["0092-8674", "1465-7392", "1545-7885", "1460-2075"], journals: [
       ["0092-8674", "Cell", "", 49],
       ["0960-9822", "Current Biology", "", 77],
@@ -91,7 +92,7 @@ window.STRATUM = { areas: [
       ["0921-4488", "Small Ruminant Research", "Small Ruminant Res.", 17],
     ] },
   ] },
-  { label: "Physical sciences & maths", topics: [
+  { id: "physical", label: "Physical sciences & maths", color: 3, topics: [
     { id: "phys", label: "Physics", short: "Physics", color: 3, start: ["1745-2473", "2160-3308", "0034-6861", "1367-2630"], journals: [
       ["1029-8479", "Journal of High Energy Physics", "", 251, "1126-6708"],
       ["1745-2473", "Nature Physics", "", 35, "1745-2481"],
@@ -139,7 +140,7 @@ window.STRATUM = { areas: [
       ["0960-3174", "Statistics and Computing", "Stat. and Computing", 21, "1573-1375"],
     ] },
   ] },
-  { label: "Earth & environment", topics: [
+  { id: "earth", label: "Earth & environment", color: 1, topics: [
     { id: "clim", label: "Climate & atmosphere", short: "Climate", color: 8, start: ["1758-678X", "1520-0442", "0165-0009", "1814-9332"], journals: [
       ["1680-7324", "Atmospheric Chemistry and Physics", "ACP", 73],
       ["1814-9332", "Climate of the Past", "", 9],
@@ -230,7 +231,7 @@ window.STRATUM = { areas: [
       ["1436-3240", "Stochastic Environmental Research and Risk Assessment", "SERRA", 25, "1436-3259"],
     ] },
   ] },
-  { label: "Technology & computing", topics: [
+  { id: "tech", label: "Technology & computing", color: 6, topics: [
     { id: "cs", label: "Computer science", short: "Computer science", color: 3, start: ["0001-0782", "0360-0300", "0004-5411", "0018-9219"], journals: [
       ["0360-0300", "ACM Computing Surveys", "", 28, "1557-7341"],
       ["1073-0516", "ACM Transactions on Computer-Human Interaction", "ACM TOCHI", 4, "1557-7325"],
@@ -267,7 +268,7 @@ window.STRATUM = { areas: [
       ["1364-0321", "Renewable and Sustainable Energy Reviews", "", 87],
     ] },
   ] },
-  { label: "Society", topics: [
+  { id: "society", label: "Society", color: 5, topics: [
     { id: "econ", label: "Economics", short: "Economics", color: 4, start: ["0002-8282", "0033-5533", "0012-9682", "0022-3808"], journals: [
       ["0002-8282", "American Economic Review", "", 12, "1944-7981"],
       ["0012-9682", "Econometrica", "", 8, "1468-0262"],
@@ -328,7 +329,7 @@ window.STRATUM = { areas: [
       ["0143-6503", "Oxford Journal of Legal Studies", "", 3, "1464-3820"],
     ] },
   ] },
-  { label: "Arts & humanities", topics: [
+  { id: "arts", label: "Arts & humanities", color: 2, topics: [
     { id: "hist", label: "History", short: "History", color: 7, start: ["0002-8762", "0031-2746", "0018-246X", "1740-0228"], journals: [
       ["0002-8762", "The American Historical Review", "", 62, "1937-5239"],
       ["0010-4175", "Comparative Studies in Society and History", "", 4, "1475-2999"],
@@ -407,7 +408,7 @@ window.STRATUM = { areas: [
       ["1989-9947", "Virtual Archaeology Review", "Virtual Arch. Review", 2],
     ] },
   ] },
-  { label: "Every subject", topics: [
+  { id: "general", label: "Every subject", color: 8, topics: [
     { id: "broad", label: "General science", short: "General science", color: 8, start: ["0028-0836", "0036-8075"], journals: [
       ["2589-0042", "iScience", "", 331],
       ["0028-0836", "Nature", "Nature", 373, "1476-4687"],

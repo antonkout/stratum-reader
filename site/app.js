@@ -498,40 +498,92 @@
   }
 
   // ---------- welcome: pick subjects, start with a few key journals each ----------
+  // Areas are shown as cards; opening one shows its subjects. Big general journals are a separate choice.
   const chosen = new Set();
+  let openArea = null;
+  const AREA_ICONS = {
+    health: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/>',
+    life: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c3-4 6-7 10-9"/>',
+    physical: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>',
+    earth: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',
+    tech: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/>',
+    society: '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.4"/><path d="M15.5 13.2c2.6-.3 4.6 1.3 5 4.3"/>',
+    arts: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+    general: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
+  };
+  function areaIcon(id) {
+    const span = h("span", { class: "area-icon", "aria-hidden": "true" });
+    span.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${AREA_ICONS[id] || ""}</svg>`;
+    return span;
+  }
+  const areaOf = (topicId) => AREAS.find(a => a.topics.some(t => t.id === topicId));
+  const startsWith = (t) => {
+    const names = t.start.map(i => catalogByIssn.get(i)).map(e => e.short || e.title);
+    return names.slice(0, 2).join(", ") + (names.length > 2 ? ` and ${names.length - 2} more` : "");
+  };
+
   function welcome() {
     const picked = () => TOPICS.filter(t => chosen.has(t.id)).flatMap(t => t.start).map(i => catalogByIssn.get(i));
+    const boxes = new Map(), cards = [];
+    const sync = () => { cards.forEach(c => c.sync()); syncBar(); };
+    const toggle = (id, on) => { on ? chosen.add(id) : chosen.delete(id); const b = boxes.get(id); if (b) b.checked = on; sync(); };
+    const subjectRow = (t) => {
+      const box = h("input", { type: "checkbox" });
+      box.checked = chosen.has(t.id);
+      box.addEventListener("change", () => toggle(t.id, box.checked));
+      boxes.set(t.id, box);
+      return h("label", { class: "subject" }, box, h("span", {}, h("b", {}, t.label), h("small", {}, "Starts with " + startsWith(t))));
+    };
+
+    const main = AREAS.filter(a => a.id !== "general"), general = AREAS.find(a => a.id === "general");
+    const grid = h("div", { class: "area-grid" }, ...main.map(a => {
+      const id = `area-${a.id}`, count = h("span", { class: "area-count" });
+      const head = h("button", { class: "area-head", type: "button", "aria-controls": id, onclick: () => { openArea = openArea === a.id ? null : a.id; sync(); } },
+        areaIcon(a.id),
+        h("span", { class: "area-text" }, h("b", {}, a.label), h("small", {}, a.topics.map(t => t.label).join(" · "))),
+        count, h("span", { class: "chev", "aria-hidden": "true" }));
+      const panel = h("fieldset", { class: "area-panel", id }, h("legend", { class: "sr-only" }, a.label), ...a.topics.map(subjectRow));
+      const card = h("div", { class: "area-card", style: `--ac: var(--t${a.color})` }, head, panel);
+      cards.push({ sync: () => {
+        const open = openArea === a.id, n = a.topics.filter(t => chosen.has(t.id)).length;
+        card.classList.toggle("open", open); card.classList.toggle("has-picks", n > 0);
+        head.setAttribute("aria-expanded", String(open)); panel.hidden = !open;
+        count.textContent = n ? `${n} picked` : "";
+      } });
+      return card;
+    }));
+    const broad = general?.topics[0];
+    const extra = broad ? h("div", { class: "area-card general", style: `--ac: var(--t${general.color})` },
+      h("label", { class: "general-row" }, (() => { const b = h("input", { type: "checkbox" }); b.checked = chosen.has(broad.id); b.addEventListener("change", () => toggle(broad.id, b.checked)); boxes.set(broad.id, b); return b; })(),
+        areaIcon("general"),
+        h("span", { class: "area-text" }, h("b", {}, "Also follow the big general journals"),
+          h("small", {}, `${broad.start.map(i => catalogByIssn.get(i).title).join(" and ")}, which cover every subject. About ${num(broad.start.reduce((s, i) => s + catalogByIssn.get(i).perMonth, 0))} papers a month.`)))) : null;
+
     const go = h("button", { class: "btn primary", type: "button", onclick: () => {
       const list = picked();
       list.forEach(e => setFollow(e, true));
-      chosen.clear(); touch(); save();
+      chosen.clear(); openArea = null; touch(); save();
       window.scrollTo({ top: 0 });
       render(); refresh();
       toast(`Following ${list.length} journals. Change them any time in Journals & settings.`, { label: "Open", run: () => openDialog("journals") });
     } }, "Start reading");
-    const sum = h("b", {}), names = h("small", {});
-    const sync = () => {
+    const sum = h("b", { class: "bar-sum", role: "status" }), picks = h("div", { class: "picks" });
+    function syncBar() {
       const es = picked(), rate = es.reduce((s, e) => s + e.perMonth, 0);
       go.disabled = !es.length;
-      sum.textContent = es.length ? `${es.length} journals, about ${num(rate)} papers a month` : "Pick at least one subject";
-      names.textContent = !es.length ? "You'll start with a few key journals for each."
-        : rate > 500 ? "That's a lot to keep up with. You can drop journals later in Settings."
-        : es.slice(0, 4).map(e => e.title).join(", ") + (es.length > 4 ? ` and ${es.length - 4} more` : "");
-    };
-    const areas = AREAS.map(a => h("fieldset", { class: "area" }, h("legend", {}, a.label),
-      h("div", { class: "subjects" }, ...a.topics.map(t => {
-        const box = h("input", { type: "checkbox" });
-        box.checked = chosen.has(t.id);
-        box.addEventListener("change", () => { box.checked ? chosen.add(t.id) : chosen.delete(t.id); sync(); });
-        const eg = t.start.map(i => catalogByIssn.get(i).title).join(", ");
-        return h("label", { class: "subject", style: `--jc: var(--t${t.color})`, title: `Starts with ${eg}` }, box, t.label);
-      }))));
+      sum.replaceChildren(es.length ? `${es.length} journals · about ${num(rate)} papers a month` : "Pick one or more subjects",
+        rate > 500 ? h("span", { class: "warn" }, " · that's a lot") : "");
+      const ts = TOPICS.filter(t => chosen.has(t.id));
+      picks.replaceChildren(...(ts.length ? ts.map(t => h("span", { class: "pick", style: `--ac: var(--t${areaOf(t.id).color})` }, t.label,
+        h("button", { type: "button", "aria-label": `Remove ${t.label}`, onclick: () => toggle(t.id, false) }, "×")))
+        : [h("small", {}, "Open an area to see its subjects. You'll start with a few key journals in each.")]));
+    }
     sync();
     return h("section", { class: "welcome", "aria-labelledby": "welcomeTitle" },
       h("div", {}, h("h2", { id: "welcomeTitle" }, "What do you want to follow?"),
-        h("p", {}, "Stratum gathers new papers from the journals you choose and remembers what you've read. Pick your subjects to start. You can add or remove journals at any time.")),
-      ...areas,
-      h("div", { class: "welcome-bar" }, h("div", { role: "status" }, sum, names), go),
+        h("p", {}, "Choose your subjects and Stratum will gather new papers from their key journals in one place. You can change your journals at any time.")),
+      grid, extra,
+      h("div", { class: "welcome-bar" }, sum, picks, go),
       h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onclick: () => openDialog("journals") }, "Choose journals myself"),
         h("button", { class: "btn quiet", type: "button", onclick: () => openDialog("backup") }, "Restore a backup")),
@@ -549,7 +601,7 @@
     feed.querySelector(".more")?.remove();
     lastList.slice(from, to).forEach(it => {
       const g = state.sort === "best" ? matchGroup(it) : groupLabel(it.date);
-      if (g !== lastGroup) { feed.append(h("h3", { class: "day-group" }, g)); lastGroup = g; }
+      if (g !== lastGroup) { feed.append(h("h2", { class: "day-group" }, g)); lastGroup = g; }
       feed.append(card(it, readSet.has(it.doi)));
     });
     if (lastList.length > to) {
@@ -901,22 +953,24 @@
     const absEl = it.abstract
       ? [h("p", { class: "abstract" + (open ? "" : " clamp") }, it.abstract),
          it.abstract.length > 240 ? h("button", { class: "text-btn", type: "button", onclick: () => { open ? openAbstracts.delete(it.doi) : openAbstracts.add(it.doi); render(); } }, open ? "Show less" : "Read abstract") : null]
-      : [h("p", { class: "no-abs" }, "No abstract provided by the publisher.")];
+      : []; // most publishers send no abstract to Crossref; saying so on every card is just noise
 
     const hits = interestScore(it).hits;
-    return h("article", { class: "card" + (isRead ? " is-read" : ""), style: colorVar(it.issn), "data-doi": it.doi },
-      coverFor(it),
+    // in the list, the drawn landscape is left out unless there is a real figure: a coloured edge marks the journal instead
+    const cover = state.layout === "list" && !imageCandidates(it).some(u => !badImages.has(u)) ? null : coverFor(it);
+    return h("article", { class: "card" + (isRead ? " is-read" : "") + (cover ? "" : " no-cover"), style: colorVar(it.issn), "data-doi": it.doi },
+      cover,
       h("div", { class: "meta" },
         !isRead ? h("span", { class: "new-dot", title: "Unread" }) : null,
         h("span", { class: "jname", title: j ? j.title : "" }, shortOf(j) || "Journal"),
         h("span", { "aria-hidden": "true" }, "·"),
         h("time", { datetime: it.date ? new Date(it.date).toISOString().slice(0, 10) : null }, rel(it.date)),
         hits.length ? h("span", { class: "match", title: "Matches your interests" }, "★ " + hits.slice(0, 3).join(" · ")) : null),
-      h("h2", { class: "title" }, h("a", { href: linkFor(it), target: "_blank", rel: "noopener", onclick: () => markRead(it.doi, true) }, highlight(it.title))),
+      h("h3", { class: "title" }, h("a", { href: linkFor(it), target: "_blank", rel: "noopener", onclick: () => markRead(it.doi, true) }, highlight(it.title))),
       it.authors ? h("p", { class: "authors" }, it.authors) : null,
       ...absEl,
       h("div", { class: "actions" },
-        h("a", { class: "btn primary", href: linkFor(it), target: "_blank", rel: "noopener", onclick: () => markRead(it.doi, true) }, "Open article ↗"),
+        h("a", { class: "btn primary", href: linkFor(it), target: "_blank", rel: "noopener", tabindex: "-1", "aria-hidden": "true", onclick: () => markRead(it.doi, true) }, "Open article ↗"),
         h("button", { class: "btn", type: "button", "aria-pressed": String(saved), onclick: () => toggleSave(it) }, saved ? "Saved" : "Save"),
         h("button", { class: "btn quiet", type: "button", onclick: () => markRead(it.doi, !isRead) }, isRead ? "Mark unread" : "Mark read")),
       saved ? noteInput(it) : null
