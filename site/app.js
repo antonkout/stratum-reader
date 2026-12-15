@@ -44,10 +44,10 @@
   const DEFAULT_INTERESTS = ["pastoralism", "herding", "drylands", "remote sensing", "lidar", "satellite", "computer vision", "deep learning", "machine learning", "compositional data", "log-ratio", "GIS"];
 
   const defaults = {
-    v: VERSION, hasPlos: true, hasFilters: true,
+    v: VERSION, hasPlos: true, hasFilters: true, figuresOn: true,
     journals: [], // new visitors choose theirs on the welcome screen
     known: {}, // journals followed in the past, so saved papers keep their journal name
-    read: [], saved: {}, proxy: "", email: "", windowDays: 14, layout: "list", layoutChosen: false, volume: 45, showImages: true, elsevierImages: false, figuresAsked: false, theme: "auto",
+    read: [], saved: {}, proxy: "", email: "", windowDays: 14, layout: "list", layoutChosen: false, volume: 45, showImages: true, elsevierImages: true, figuresAsked: false, theme: "auto",
     notes: {}, interests: [], sort: "new", lastBackup: 0
   };
 
@@ -82,8 +82,9 @@
       [...(s.journals || []), ...Object.values(s.known || {})].forEach(j => { if (isBroad(j.issn)) j.filter = "topics"; });
     }
     if (!s.interests) s.interests = DEFAULT_INTERESTS.slice(); // saved before interests existed
+    if (!s.figuresOn) { if (!s.figuresAsked) s.elsevierImages = true; s.figuresOn = true; } // figures were briefly off by default; keep an explicit "off"
     delete s.cache;
-    return Object.assign(structuredClone(defaults), s, { v: VERSION, hasPlos: true, hasFilters: true });
+    return Object.assign(structuredClone(defaults), s, { v: VERSION, hasPlos: true, hasFilters: true, figuresOn: true });
   }
   let saveWarned = false;
   function save() {
@@ -412,13 +413,6 @@
       if (r && r.covers < state.windowDays) out.push(h("div", { class: "notice info", role: "status" },
         `${j.title} published ${num(r.total)} papers in this period, too many to load at once. You're seeing about the last ${Math.max(1, Math.floor(r.covers))} days of it.`));
     });
-    // Elsevier's figures are off unless chosen. Readers whose feed is largely Elsevier get asked once, in the feed.
-    const els = view === "saved" ? 0 : inFeed().filter(x => x.pii).length;
-    if (!state.elsevierImages && state.showImages !== false && !state.figuresAsked && els >= 5) out.push(h("div", { class: "notice info fig-offer" },
-      h("span", {}, `${num(els)} papers in your feed come from Elsevier journals, which have figures Stratum can show. They load from Elsevier's website, so Elsevier can see when you view them.`),
-      h("span", { class: "row" },
-        h("button", { class: "btn primary", type: "button", onclick: () => { state.elsevierImages = true; state.figuresAsked = true; save(); render(); toast("Showing Elsevier figures. You can turn them off in Settings → Reading."); } }, "Show figures"),
-        h("button", { class: "btn quiet", type: "button", onclick: () => { state.figuresAsked = true; save(); render(); } }, "No thanks"))));
     $("#notices").replaceChildren(...out);
   }
   function lastUpdated() {
@@ -893,7 +887,7 @@
 
   // ---------- figure images ----------
   // Elsevier: graphical abstract, then figure 1. PLOS ONE: figure 1. Everything else: the strata pattern.
-  // Elsevier's figures are the publisher's, so they load only for people who turn them on in Settings.
+  // Elsevier's figures load from the publisher's website; they are on unless turned off in Settings → Reading.
   function imageCandidates(it) {
     if (it.pii) {
       if (!state.elsevierImages) return [];
