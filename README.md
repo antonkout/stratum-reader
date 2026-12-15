@@ -11,6 +11,8 @@ New papers from the journals you choose, in one place. A static site with no ser
 | `site/app.js` | Everything the app does |
 | `site/journals.js` | The subjects and journals on offer |
 | `site/privacy.html` | Privacy page. Update it when the app contacts a new service |
+| `site/404.html` | Shown for addresses that don't exist |
+| `site/share.png` | Picture shown when someone shares a link. The page tags that use it contain the full site address, so update them if the address changes |
 | `site/manifest.webmanifest`, `site/icon-*.png` | Name and icons used when Stratum is installed as an app |
 | `site/sw.js` | Lets Stratum open offline. Add new site files to its `FILES` list |
 | `site/_headers` | Security headers Netlify sends. New services must be allowed here |

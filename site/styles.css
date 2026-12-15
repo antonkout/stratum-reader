@@ -563,9 +563,11 @@ body.no-scroll { overflow: hidden; }
 .foot a, .welcome a, .page a { color: var(--accent); }
 .foot a { align-self: center; padding: 8px 14px; font-size: 0.92rem; }
 
-/* Plain text pages (privacy) */
+/* Plain text pages (privacy, page not found) */
 .page { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .page h1 { margin: 12px 0 0; font: 600 2rem/1.15 var(--f-title); }
 .page h2 { margin: 16px 0 0; font: 600 1.25rem var(--f-title); }
 .page p, .page ul { margin: 0; }
 .page ul { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.page a.btn.primary { color: var(--accent-ink); }
+.page .strata { display: block; width: 100%; height: clamp(90px, 20vw, 150px); border-radius: var(--radius); }
