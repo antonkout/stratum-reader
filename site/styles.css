@@ -146,14 +146,16 @@ button { cursor: pointer; }
 #feed > .day-group, #feed > .empty { grid-column: 1 / -1; }
 /* list layout: one article per row, cover on the left */
 #feed.list { grid-template-columns: minmax(0, 1fr); }
-#feed.list .card { position: relative; padding-left: calc(190px + var(--pad-x)); }
+/* every paper gets its journal's colour down the left edge, faded once read */
+#feed.list .card { position: relative; padding-left: calc(190px + var(--pad-x)); border-left: 4px solid var(--jc, var(--accent)); }
+#feed.list .card.is-read { border-left-color: color-mix(in srgb, var(--jc, var(--accent)) 35%, var(--line)); }
+#feed.list .cover { border-left: 2px solid transparent; } /* a thin gap so the edge stands out from the picture */
 #feed.list .cover {
   position: absolute; left: 0; top: 0; bottom: 0; width: 190px; height: 100%; margin: 0;
   border-bottom: 0; border-right: 1px solid var(--line);
 }
 #feed.list .abstract { max-width: 80ch; }
-#feed.list .card.no-cover { padding-left: var(--pad-x); border-left: 4px solid var(--jc, var(--accent)); gap: 6px; }
-#feed.list .card.no-cover.is-read { border-left-color: color-mix(in srgb, var(--jc, var(--accent)) 35%, var(--line)); }
+#feed.list .card.no-cover { padding-left: var(--pad-x); gap: 6px; }
 #feed.list .card.no-cover .actions { margin-top: 4px; }
 #feed.list .card.no-cover .actions .btn { padding: 6px 13px; font-size: 0.88rem; }
 @media (min-width: 900px) {
@@ -164,9 +166,8 @@ button { cursor: pointer; }
   #feed.list .card.no-cover > .note { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  #feed.list .card { padding-left: var(--pad-x); }
-  #feed.list .card.no-cover { padding-left: calc(var(--pad-x) - 3px); }
-  #feed.list .cover { position: static; width: calc(100% + 2 * var(--pad-x)); height: 68px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 6px; border-right: 0; border-bottom: 1px solid var(--line); }
+  #feed.list .card, #feed.list .card.no-cover { padding-left: calc(var(--pad-x) - 3px); }
+  #feed.list .cover { position: static; width: calc(100% + 2 * var(--pad-x) - 3px); height: 68px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 6px calc(3px - var(--pad-x)); border-right: 0; border-bottom: 1px solid var(--line); }
 }
 .card {
   --pad-y: 18px; --pad-x: 20px;
