@@ -1,0 +1,93 @@
+/* About page ("How Stratum works"). Uses the colours and fonts from styles.css.
+   One accent (--accent) for labels and buttons; the subject colours appear only in the layers. */
+html, body { overflow-x: clip; } /* clips sideways overflow without breaking the sticky stage */
+body.about { --edge: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+
+.eyebrow { margin: 0; font: 600 0.78rem/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.about h1, .about h2 { font-family: var(--f-title); font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+
+/* ---------- the stage ---------- */
+.strata-pin { position: relative; padding: 0 var(--edge); }
+.js .strata-stage { height: 440svh; }
+.js .strata-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+
+.about-nav {
+  position: relative; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 1120px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 0 0;
+}
+.about-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 600 1.25rem var(--f-title); }
+.about-brand img { border-radius: 8px; }
+
+.strata-copy { position: relative; z-index: 40; max-width: 1120px; margin: 0 auto; padding-top: clamp(28px, 7svh, 72px); }
+.strata-copy h1, .strata-copy h2 { font-size: clamp(36px, 7.2vw, 96px); line-height: 0.95; margin-top: 18px; }
+.lede { margin: 20px 0 0; max-width: min(34ch, 100%); font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.5; color: var(--muted); }
+.js .copy-b { position: absolute; left: 0; right: 0; top: clamp(28px, 7svh, 72px); opacity: 0; visibility: hidden; }
+.copy-b { padding-top: 40px; }
+.js .copy-b { padding-top: 0; }
+
+.layers { display: none; }
+.js .layers { display: block; position: absolute; inset: 0; z-index: 10; }
+.layer { position: absolute; left: 0; right: 0; background: var(--c); opacity: 0; will-change: transform; }
+.layer.today { --c: var(--ink); }
+.crest { position: absolute; left: 0; bottom: 100%; width: 100%; height: clamp(14px, 2.4svh, 22px); display: block; margin-bottom: -1px; fill: var(--c); }
+.ab-tag {
+  position: absolute; left: var(--edge); right: var(--edge); top: 6px; max-width: 1120px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; opacity: 0;
+}
+@media (min-width: 1160px) { .ab-tag { left: 0; right: 0; } }
+.ab-tag .name { font-weight: 700; font-size: 0.98rem; }
+.ab-tag .count { font: 0.78rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.today .ab-tag { top: 2px; }
+.today .ab-tag .name { font-size: 0.85rem; }
+.tight .ab-tag .name { font-size: 0.85rem; }
+.tight .ab-tag { top: 2px; }
+
+.readout {
+  display: none; position: absolute; left: var(--edge); right: var(--edge); top: 0; z-index: 35; max-width: 1120px; margin: 0 auto;
+  font: 0.78rem var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); /* moves only when a layer lands, not every frame */
+}
+.js .readout { display: block; }
+@media (min-width: 1160px) { .readout { left: 0; right: 0; } }
+@media (min-width: 900px) { .lede { max-width: 46ch; } }
+
+.scroll-hint {
+  display: none; position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0;
+  font: 0.75rem var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+}
+.scroll-hint::after { content: ""; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: currentColor; opacity: 0.6; }
+.js .scroll-hint { display: block; }
+
+/* ---------- sections below ---------- */
+.about-body { max-width: 1120px; margin: 0 auto; padding: 0 var(--edge); }
+.about-section { padding: clamp(72px, 12vw, 140px) 0 0; display: flex; flex-direction: column; gap: 16px; }
+.about-section h2, .about-close h2 { font-size: clamp(32px, 5vw, 64px); line-height: 1; }
+.steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.steps .num { font: 0.8rem var(--f-mono); letter-spacing: 0.14em; color: var(--accent); }
+.steps h3 { margin: 0; font: 600 1.35rem var(--f-title); }
+.steps p { margin: 0; color: var(--muted); }
+.steps b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.split { display: grid; gap: 28px; }
+@media (min-width: 900px) { .split { grid-template-columns: 1fr 1.2fr; align-items: start; } }
+.split > div { display: flex; flex-direction: column; gap: 16px; }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.facts li { padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.facts li:last-child { border-bottom: 1px solid var(--line); }
+.facts b { display: block; color: var(--ink); font-size: 1.1rem; margin-bottom: 4px; }
+
+.about-close { max-width: 1120px; margin: 0 auto; padding: clamp(96px, 14vw, 180px) var(--edge) clamp(72px, 10vw, 120px); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.about-close p { margin: 0; }
+.readline { font: 0.8rem var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.btn.big { padding: 14px 28px; font-size: 1.05rem; }
+.about .btn.primary { color: var(--accent-ink); text-decoration: none; }
+.about-foot { display: flex; justify-content: center; gap: 24px; padding: 24px var(--edge) calc(32px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); font-size: 0.92rem; }
+.about-foot a { color: var(--muted); }
+
+/* entrances: hidden only once the script is running, so the page reads without it */
+.js [data-reveal] { opacity: 0; transform: translate3d(0, 24px, 0); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+.js [data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .readout { transition: none; }
+}

@@ -591,7 +591,7 @@
       h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onclick: () => openDialog("journals") }, "Choose journals myself"),
         h("button", { class: "btn quiet", type: "button", onclick: () => openDialog("backup") }, "Restore a backup")),
-      h("p", { class: "hint" }, "No account needed. Your choices are stored only in this browser."));
+      h("p", { class: "hint" }, "No account needed. Your choices are stored only in this browser. ", h("a", { href: "/about" }, "How Stratum works")));
   }
 
   // the feed is drawn a screenful at a time; more is added as you scroll

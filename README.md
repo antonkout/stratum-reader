@@ -10,6 +10,7 @@ New papers from the journals you choose, in one place. A static site with no ser
 | `site/styles.css` | Styles, light and dark |
 | `site/app.js` | Everything the app does |
 | `site/journals.js` | The subjects and journals on offer |
+| `site/about.html`, `about.css`, `about.js` | "How Stratum works" page, where the subject layers settle as you scroll. Its counts come from `journals.js` |
 | `site/privacy.html` | Privacy page. Update it when the app contacts a new service |
 | `site/404.html` | Shown for addresses that don't exist |
 | `site/share.png` | Picture shown when someone shares a link. The page tags that use it contain the full site address, so update them if the address changes |

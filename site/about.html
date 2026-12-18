@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Stratum works · Stratum Reader</title>
+<meta name="description" content="Stratum gathers new papers from the journals you choose into one place. Free, with no account, and nothing leaves your browser except requests for papers.">
+<link rel="icon" href="/stratum-logo.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2c6a5c">
+<link rel="canonical" href="https://stratumreader.com/about">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stratum Reader">
+<meta property="og:url" content="https://stratumreader.com/about">
+<meta property="og:title" content="How Stratum works">
+<meta property="og:description" content="New papers from the journals you choose, in one place. Free, with no account.">
+<meta property="og:image" content="https://stratumreader.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stratum Reader: new papers from the journals you choose, in one place">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/literata-500-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/about.css">
+<script src="/theme.js"></script>
+<script src="/about.js"></script>
+</head>
+<body class="about">
+
+<!-- The scroll moment: one coloured layer per subject area settles onto the stack, then today's papers land on top.
+     Without JavaScript this is an ordinary section and the layers are not drawn. -->
+<section class="strata-stage" id="strata" aria-labelledby="aboutTitle">
+  <div class="strata-pin">
+    <nav class="about-nav" aria-label="Stratum">
+      <a class="about-brand" href="/"><img src="/stratum-logo.svg" alt="" width="30" height="30"> Stratum</a>
+      <a class="btn primary" href="/">Open Stratum</a>
+    </nav>
+    <div class="strata-copy">
+      <div class="copy-a">
+        <p class="eyebrow">Stratum Reader</p>
+        <h1 id="aboutTitle">Your field,<br>layer by layer.</h1>
+        <p class="lede">New papers from the journals you choose, gathered in one place and fresh from each journal.</p>
+      </div>
+      <div class="copy-b">
+        <p class="eyebrow">Every time you open it</p>
+        <h2>The newest papers<br>land on top.</h2>
+        <p class="lede">Stratum asks your journals what they've published since you last looked, and lays it down as today's layer.</p>
+      </div>
+    </div>
+    <p class="readout" aria-hidden="true"></p>
+    <div class="layers" aria-hidden="true"></div>
+    <p class="scroll-hint" aria-hidden="true">Scroll</p>
+  </div>
+</section>
+
+<main class="about-body">
+  <section class="about-section" aria-labelledby="howTitle">
+    <p class="eyebrow" data-reveal>How it works</p>
+    <h2 id="howTitle" data-reveal>Three steps, and no account.</h2>
+    <ol class="steps">
+      <li data-reveal style="--i: 0"><span class="num">01</span><h3>Choose your subjects</h3><p>Pick from <b class="n-subjects">36</b> subjects. Stratum starts you on a few key journals in each, from <b class="n-journals">327</b> on offer, and you can add any other journal by name or ISSN.</p></li>
+      <li data-reveal style="--i: 1"><span class="num">02</span><h3>Stratum gathers</h3><p>Your browser asks Crossref, the registry of scholarly papers, for what your journals have published. There's no Stratum server in between.</p></li>
+      <li data-reveal style="--i: 2"><span class="num">03</span><h3>Read your way</h3><p>Skim titles, abstracts and figures. Save papers, mark them read, and open any paper on the publisher's site or through your library.</p></li>
+    </ol>
+  </section>
+
+  <section class="about-section split" aria-labelledby="yoursTitle">
+    <div>
+      <p class="eyebrow" data-reveal>Private by design</p>
+      <h2 id="yoursTitle" data-reveal>Your reading stays yours.</h2>
+    </div>
+    <ul class="facts">
+      <li data-reveal style="--i: 0"><b>No account, no tracking, no cookies.</b> Nothing to sign up for, and nobody watching what you read.</li>
+      <li data-reveal style="--i: 1"><b>Stored in your browser.</b> Your journals, saved papers, notes and read marks stay on your device. Back them up and move them whenever you like.</li>
+      <li data-reveal style="--i: 2"><b>Works as an app.</b> Add Stratum to your home screen or dock. It opens offline with the papers it last loaded.</li>
+    </ul>
+  </section>
+
+  <section class="about-close" aria-labelledby="closeTitle">
+    <h2 id="closeTitle" data-reveal>Start with your subjects.</h2>
+    <p class="readline" data-reveal>Free · No account · <span class="n-journals">327</span> journals</p>
+    <p data-reveal><a class="btn primary big" href="/">Open Stratum</a></p>
+  </section>
+</main>
+
+<footer class="about-foot">
+  <a href="/">Stratum</a>
+  <a href="/privacy">Privacy</a>
+</footer>
+
+<script src="/journals.js"></script>
+</body>
+</html>
