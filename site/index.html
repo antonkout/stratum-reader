@@ -45,7 +45,15 @@
     <div class="top-actions">
       <button class="btn" id="refreshBtn" type="button" title="Check for new articles"><span class="spin" aria-hidden="true">↻</span> Refresh</button>
       <button class="btn" id="focusBtn" type="button" title="Read one paper at a time (F)">◎ Focus</button>
-      <button class="btn" id="journalsBtn" type="button">Journals &amp; settings</button>
+      <button class="btn" id="journalsBtn" type="button"><span class="lbl-long">Journals &amp; settings</span><span class="lbl-short">Settings</span></button>
+      <div class="help">
+        <button class="btn help-btn" id="helpBtn" type="button" aria-expanded="false" aria-controls="helpMenu" aria-label="Help and information" title="Help and information"><span aria-hidden="true">?</span></button>
+        <div class="help-menu" id="helpMenu" hidden>
+          <a href="/about">How Stratum works</a>
+          <button type="button" id="helpKeys">Keyboard shortcuts</button>
+          <a href="privacy.html">Privacy</a>
+        </div>
+      </div>
     </div>
   </header>
 

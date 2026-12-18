@@ -1921,7 +1921,7 @@
     if (!items.length) { toast("Nothing to go through here"); return; }
     let start = 0;
     if (selDoi) { const k = items.findIndex(x => x.doi === selDoi); if (k >= 0) start = k; }
-    fq = { items, i: start };
+    fq = { items, i: start, seen: new Set(), marked: 0, savedNow: new Set() }; // what this session went through
     document.body.classList.add("no-scroll");
     $("#focus").hidden = false;
     drawFocus();
@@ -1929,6 +1929,8 @@
   function closeFocus() {
     if (!fq) return;
     const cur = fq.items[Math.min(fq.i, fq.items.length - 1)];
+    const n = fq.seen.size, done = fq.i >= fq.items.length, saved = fq.savedNow.size;
+    if (n && !done) setTimeout(() => toast(`You went through ${num(n)} paper${n === 1 ? "" : "s"}${saved ? ` and saved ${saved}` : ""}`), 50);
     fq = null;
     $("#focus").hidden = true;
     document.body.classList.remove("no-scroll");
@@ -1939,16 +1941,14 @@
   function drawFocus() {
     const total = fq.items.length;
     $("#focusCount").textContent = fq.i < total ? `${fq.i + 1} of ${total}` : `${total} of ${total}`;
-    $("#focusBar").style.width = `${Math.min(100, (fq.i / total) * 100)}%`;
+    paintStrata(Math.min(fq.i, total));
     const box = $("#focusCard");
     const btns = $("#focusBarBtns");
     if (fq.i >= total) {
       btns.hidden = true;
-      box.replaceChildren(h("div", { class: "focus-done" },
-        h("strong", {}, "All done"),
-        h("p", { class: "hint" }, `You went through ${total} paper${total === 1 ? "" : "s"}. Saved ones are waiting in the Saved tab.`),
-        h("button", { class: "btn primary", type: "button", onclick: closeFocus }, "Back to the feed")));
-      $("#focusBar").style.width = "100%";
+      box.removeAttribute("style");
+      box.replaceChildren(sessionSummary());
+      box.querySelector(".btn.primary")?.focus();
       return;
     }
     btns.hidden = false;
@@ -1975,11 +1975,57 @@
     $("#fPrev").disabled = fq.i === 0;
     requestAnimationFrame(() => drawCover(cv));
   }
-  function focusNext() { if (!fq) return; const it = fq.items[fq.i]; if (it) quietRead(it.doi); if (fq.i < fq.items.length) fq.i++; drawFocus(); }
+  function focusNext() {
+    if (!fq) return;
+    const it = fq.items[fq.i];
+    if (it) { if (!state.read.includes(it.doi)) fq.marked++; quietRead(it.doi); fq.seen.add(it.doi); }
+    if (fq.i < fq.items.length) fq.i++;
+    drawFocus();
+  }
+
+  // The progress bar fills with one sliver per paper behind you, in the colour of its subject.
+  // Long sessions are sampled to 240 slivers so the bar stays cheap to draw.
+  function paintStrata(passed) {
+    const bar = $("#focusBar"), total = fq.items.length;
+    bar.style.width = `${Math.min(100, (passed / total) * 100)}%`;
+    if (!passed) { bar.style.background = ""; return; }
+    const n = Math.min(passed, 240), stops = [];
+    let prev = null, from = 0;
+    for (let k = 0; k <= n; k++) {
+      const c = k < n ? topicOf(fq.items[Math.floor((k * passed) / n)].issn).c : null;
+      if (c !== prev) {
+        if (prev !== null) stops.push(`var(--t${prev}) ${((from / n) * 100).toFixed(2)}% ${((k / n) * 100).toFixed(2)}%`);
+        prev = c; from = k;
+      }
+    }
+    bar.style.background = `linear-gradient(to right, ${stops.join(", ")})`;
+  }
+
+  // The end screen: what this session went through, as layers by subject.
+  function sessionSummary() {
+    const seen = fq.items.filter(x => fq.seen.has(x.doi)), n = seen.length || fq.items.length;
+    const groups = new Map();
+    (seen.length ? seen : fq.items).forEach(x => { const t = topicOf(x.issn); const g = groups.get(t.id) || { t, n: 0 }; g.n++; groups.set(t.id, g); });
+    const sorted = [...groups.values()].sort((a, b) => b.n - a.n);
+    const shown = sorted.slice(0, 5), rest = sorted.slice(5).reduce((s, g) => s + g.n, 0);
+    const max = sorted[0]?.n || 1;
+    const row = (label, count, c) => h("li", { style: `--jc: var(--t${c})` },
+      h("span", { class: "layer-bar", style: `width: ${Math.max(4, (count / max) * 100)}%` }),
+      h("span", { class: "layer-label" }, h("b", {}, label), ` · ${num(count)}`));
+    const saved = fq.savedNow.size;
+    const facts = [saved ? `${num(saved)} saved` : null, fq.marked ? `${num(fq.marked)} marked read` : null].filter(Boolean).join(" · ");
+    return h("div", { class: "focus-done" },
+      h("strong", {}, `You went through ${num(n)} paper${n === 1 ? "" : "s"}`),
+      h("ul", { class: "session-layers", "aria-label": "Papers by subject" },
+        ...shown.map(g => row(g.t.label, g.n, g.t.c)),
+        rest ? row("Other subjects", rest, 0) : null),
+      facts ? h("p", { class: "hint" }, facts + (saved ? ". Saved ones are waiting in the Saved tab." : ".")) : null,
+      h("button", { class: "btn primary", type: "button", onclick: closeFocus }, "Back to the feed"));
+  }
   function focusPrev() { if (!fq || fq.i === 0) return; fq.i--; drawFocus(); }
   function focusSave() {
     if (!fq) return; const it = fq.items[fq.i]; if (!it) return;
-    if (state.saved[it.doi]) delete state.saved[it.doi]; else state.saved[it.doi] = it;
+    if (state.saved[it.doi]) { delete state.saved[it.doi]; fq.savedNow.delete(it.doi); } else { state.saved[it.doi] = it; fq.savedNow.add(it.doi); }
     save(); drawFocus();
     if (state.saved[it.doi]) setTimeout(() => $("#focusCard .note")?.focus(), 30);
   }
@@ -2019,6 +2065,23 @@
   function selItem() { return lastList.find(x => x.doi === selDoi) || state.saved[selDoi]; }
   $("#keysBtn").addEventListener("click", () => $("#keysDlg").showModal());
   $("#keysBtn2").addEventListener("click", () => $("#keysDlg").showModal()); // in Settings, opens on top of it
+
+  // ---------- help menu (header) ----------
+  // A simple disclosure: the button shows or hides a short list of links. Escape or a click elsewhere closes it.
+  const helpBtn = $("#helpBtn"), helpMenu = $("#helpMenu");
+  function setHelp(open, refocus) {
+    helpMenu.hidden = !open;
+    helpBtn.setAttribute("aria-expanded", String(open));
+    helpMenu.classList.remove("to-right");
+    if (open && helpMenu.getBoundingClientRect().left < 8) helpMenu.classList.add("to-right"); // keep it on screen
+    if (open) helpMenu.querySelector("a, button:not([hidden])")?.focus();
+    else if (refocus) helpBtn.focus();
+  }
+  helpBtn.addEventListener("click", () => setHelp(helpMenu.hidden));
+  $("#helpKeys").addEventListener("click", () => { setHelp(false); $("#keysDlg").showModal(); });
+  document.addEventListener("click", (e) => { if (!helpMenu.hidden && !e.target.closest(".help")) setHelp(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !helpMenu.hidden) { e.stopPropagation(); setHelp(false, true); } }, true);
+  helpMenu.addEventListener("focusout", (e) => { if (!helpMenu.hidden && !e.relatedTarget?.closest?.(".help")) setHelp(false); });
   $("#keysClose").addEventListener("click", () => $("#keysDlg").close());
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
